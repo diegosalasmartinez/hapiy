@@ -38,3 +38,12 @@ export const listAudioApps = () => invoke<AudioApp[]>("list_audio_apps");
 export const defaultOutputFolder = () => invoke<string>("default_output_folder");
 
 export const openFolder = (path: string) => invoke<void>("open_folder", { path });
+
+export interface TitleBarColors {
+  dark: boolean;
+  caption: string;
+  text: string;
+  border: string;
+}
+
+export const applyWindowTheme = (colors: TitleBarColors) => invoke<void>("apply_window_theme", { colors });

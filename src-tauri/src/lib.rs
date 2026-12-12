@@ -4,6 +4,7 @@ mod error;
 mod folders;
 mod monitors;
 mod processes;
+mod window_theme;
 
 pub fn run() {
     tauri::Builder::default()
@@ -16,6 +17,7 @@ pub fn run() {
             audio::list_audio_apps,
             folders::default_output_folder,
             folders::open_folder,
+            window_theme::apply_window_theme,
         ])
         .run(tauri::generate_context!())
         .expect("failed to start Hapiy");

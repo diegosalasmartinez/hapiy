@@ -1,4 +1,5 @@
 import { useEffect } from "react";
+import { applyWindowTheme } from "./api";
 import type { ThemeChoice } from "./settings";
 
 export type Theme = Exclude<ThemeChoice, "system">;
@@ -10,10 +11,22 @@ export function resolveTheme(choice: ThemeChoice): Theme {
   return lightQuery.matches ? "light" : "slate";
 }
 
+function syncTitleBar(theme: Theme) {
+  const tokens = getComputedStyle(document.documentElement);
+  return applyWindowTheme({
+    dark: theme !== "light",
+    caption: tokens.getPropertyValue("--base"),
+    text: tokens.getPropertyValue("--ink"),
+    border: tokens.getPropertyValue("--line"),
+  });
+}
+
 export function useTheme(choice: ThemeChoice) {
   useEffect(() => {
     const apply = () => {
-      document.documentElement.dataset.theme = resolveTheme(choice);
+      const theme = resolveTheme(choice);
+      document.documentElement.dataset.theme = theme;
+      syncTitleBar(theme);
     };
     apply();
     lightQuery.addEventListener("change", apply);

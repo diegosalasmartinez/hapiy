@@ -54,7 +54,6 @@ export function CommandBar({
         title={`${RECORD_LABELS[phase]} (${SHORTCUT_TEXT})`}
         onClick={onToggleRecording}
       >
-        <span className="record-dot" aria-hidden="true" />
         {RECORD_LABELS[phase]}
       </button>
       {phase === "recording" ? (

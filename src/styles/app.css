@@ -142,22 +142,17 @@ h2 {
   filter: brightness(1.06);
 }
 
-.record-dot {
-  width: 10px;
-  height: 10px;
-  border-radius: 50%;
-  background: var(--rec);
+/* Wide enough for "Saving…", so the button keeps its size as the label changes. */
+.record {
+  justify-content: center;
+  min-width: 88px;
+  padding: 0 16px;
 }
 
 .record[data-recording="true"],
 .record[data-recording="true"]:hover:not(:disabled) {
   background: var(--rec);
   color: var(--on-rec);
-}
-
-.record[data-recording="true"] .record-dot {
-  border-radius: 2px;
-  background: var(--on-rec);
 }
 
 .icon-button {

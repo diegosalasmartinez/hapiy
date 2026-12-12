@@ -4,6 +4,7 @@ mod files;
 mod finalize;
 mod format;
 mod gpu;
+pub mod levels;
 mod mixer;
 mod screen;
 mod session;
@@ -20,6 +21,7 @@ use windows::Win32::UI::WindowsAndMessaging::{
 };
 
 use crate::error::{Error, Result, blocking};
+pub use levels::LevelMeter;
 use session::{Recording, RecordingRequest};
 
 #[derive(Default)]

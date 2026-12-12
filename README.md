@@ -16,6 +16,7 @@ options.
 - System sound, a microphone and individual apps as separate audio tracks.
 - Per-app audio, so a call or a browser can be recorded without
   notifications or music from other apps.
+- Live level meters for every source, before and during a recording.
 - MP4 output at 30 or 60 fps with hardware H.264 encoding. With more than one
   source, the first audio track mixes them all, so players that only play the
   first track still play everything.

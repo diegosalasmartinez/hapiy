@@ -2,6 +2,7 @@ import { useCallback, useRef, useState } from "react";
 import type { AudioApp } from "../lib/api";
 import { type Track, type TrackKind, trackNumbers } from "../lib/tracks";
 import { Switch } from "./Controls";
+import { Meter } from "./Meter";
 import {
   AppWindowIcon,
   ChevronDownIcon,
@@ -130,6 +131,7 @@ function TrackRow({ track, number, locked, onToggle, onSelectDevice, onRemove }:
           />
         </span>
       </div>
+      <Meter source={track.key} />
       {menuOpen && deviceRef.current && (
         <Menu anchor={deviceRef.current} role="listbox" label={`${track.name} device`} onClose={closeMenu}>
           {track.devices?.map((device) => (

@@ -30,6 +30,7 @@ pub fn run() {
                 .build(),
         )
         .manage(recording::Recorder::default())
+        .manage(recording::LevelMeter::default())
         .setup(|app| {
             // Another app may own the shortcut; recording still works from the button.
             let _ = app.global_shortcut().register(record_shortcut());
@@ -46,6 +47,7 @@ pub fn run() {
             recording::start_recording,
             recording::stop_recording,
             recording::recover_recordings,
+            recording::levels::watch_levels,
         ])
         .run(tauri::generate_context!())
         .expect("failed to start Hapiy");

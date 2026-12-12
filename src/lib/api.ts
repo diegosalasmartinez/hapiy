@@ -65,3 +65,11 @@ export const startRecording = (request: RecordingRequest) => invoke<void>("start
 export const stopRecording = () => invoke<string>("stop_recording");
 
 export const recoverRecordings = (folder: string) => invoke<string[]>("recover_recordings", { folder });
+
+export interface WatchedSource {
+  key: string;
+  source: SourceRequest;
+}
+
+/** Replaces the sources whose level is measured; an empty list stops measuring. */
+export const watchLevels = (sources: WatchedSource[]) => invoke<void>("watch_levels", { sources });

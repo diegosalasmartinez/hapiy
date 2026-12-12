@@ -12,13 +12,13 @@ import {
   type AudioDevices,
   type MonitorInfo,
   type RecordingRequest,
-  type SourceRequest,
   defaultOutputFolder,
   listAudioApps,
   listAudioDevices,
   listMonitors,
   openFolder,
   recoverRecordings,
+  watchLevels,
 } from "./lib/api";
 import { displayFolder, formatDuration } from "./lib/format";
 import { useRecorder } from "./lib/recorder";
@@ -75,6 +75,7 @@ export default function App() {
         kind: "system",
         name: "System sound",
         enabled: settings.systemAudio.enabled && Boolean(output),
+        source: { kind: "system", deviceId: settings.systemAudio.deviceId },
         devices: devices.outputs,
         device: output,
       },
@@ -83,6 +84,7 @@ export default function App() {
         kind: "microphone",
         name: "Microphone",
         enabled: settings.microphone.enabled && Boolean(input),
+        source: { kind: "microphone", deviceId: settings.microphone.deviceId },
         devices: devices.inputs,
         device: input,
       },
@@ -91,6 +93,7 @@ export default function App() {
         kind: "app" as const,
         name: app.name,
         enabled,
+        source: { kind: "app" as const, pid: app.pid },
         executable: app.executable,
       })),
     ];
@@ -98,15 +101,16 @@ export default function App() {
 
   const folder = settings.folder ?? defaultFolder;
 
+  const watched = JSON.stringify(
+    tracks.filter((track) => track.enabled).map((track) => ({ key: track.key, source: track.source })),
+  );
+  useEffect(() => {
+    watchLevels(JSON.parse(watched));
+  }, [watched]);
+
   const buildRequest = (): RecordingRequest | null => {
     if (!monitor || !folder) return null;
-    const sources: SourceRequest[] = [];
-    const enabled = (key: string) => tracks.some((track) => track.key === key && track.enabled);
-    if (enabled("system")) sources.push({ kind: "system", deviceId: settings.systemAudio.deviceId });
-    if (enabled("microphone")) sources.push({ kind: "microphone", deviceId: settings.microphone.deviceId });
-    for (const track of appTracks) {
-      if (track.enabled) sources.push({ kind: "app", pid: track.app.pid });
-    }
+    const sources = tracks.filter((track) => track.enabled).map((track) => track.source);
     return { monitorId: monitor.id, frameRate: settings.frameRate, folder, sources };
   };
 

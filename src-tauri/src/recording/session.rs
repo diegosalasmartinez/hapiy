@@ -42,7 +42,7 @@ pub enum SourceRequest {
 }
 
 impl SourceRequest {
-    fn kind(&self) -> SourceKind {
+    pub fn kind(&self) -> SourceKind {
         match self {
             Self::System { device_id } => SourceKind::Output { device_id: device_id.clone() },
             Self::Microphone { device_id } => SourceKind::Input { device_id: device_id.clone() },

@@ -1,4 +1,4 @@
-import type { AudioDevice } from "./api";
+import type { AudioDevice, SourceRequest } from "./api";
 
 export type TrackKind = "system" | "microphone" | "app";
 
@@ -7,6 +7,8 @@ export interface Track {
   kind: TrackKind;
   name: string;
   enabled: boolean;
+  /** What the backend captures for this track. */
+  source: SourceRequest;
   /** Device choices for system sound and microphone; app tracks follow the app. */
   devices?: AudioDevice[];
   device?: AudioDevice;

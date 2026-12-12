@@ -93,7 +93,7 @@ fn run(
     let _com = ComGuard::new();
     // A device that fails mid-recording turns `capture` into `None`: its track continues as
     // silence instead of ending early or stopping the recording.
-    let mut capture = match open(&kind) {
+    let mut capture = match Capture::open(&kind) {
         Ok(capture) => {
             let _ = ready.send(Ok(()));
             Some(capture)
@@ -113,10 +113,14 @@ fn run(
 
     loop {
         let stop = stop_at.load(Ordering::SeqCst);
-        if let Some(active) = &capture
-            && read_packets(active, started_at, &mut timeline, &send).is_err()
-        {
-            capture = None;
+        if let Some(active) = &capture {
+            let read = active.drain(|qpc_position, samples| {
+                let position = qpc_position.map(|qpc| ticks_to_frames(qpc - started_at));
+                send(timeline.place(position, samples));
+            });
+            if read.is_err() {
+                capture = None;
+            }
         }
 
         if stop != 0 {
@@ -127,38 +131,65 @@ fn run(
         send(timeline.pad_to(behind).into_iter().collect());
         thread::sleep(POLL_INTERVAL);
     }
-
-    if let Some(active) = capture {
-        let _ = unsafe { active.client.Stop() };
-    }
 }
 
-struct Capture {
+/// A started WASAPI capture stream delivering 16-bit 48 kHz stereo.
+pub struct Capture {
     client: IAudioClient,
     reader: IAudioCaptureClient,
 }
 
-fn read_packets(capture: &Capture, started_at: i64, timeline: &mut Timeline, send: &impl Fn(Vec<Span>)) -> Result<()> {
-    while unsafe { capture.reader.GetNextPacketSize() }? > 0 {
-        let mut data = std::ptr::null_mut();
-        let mut frames = 0u32;
-        let mut flags = 0u32;
-        let mut qpc_position = 0u64;
-        unsafe { capture.reader.GetBuffer(&mut data, &mut frames, &mut flags, None, Some(&mut qpc_position)) }?;
-
-        let length = frames as usize * usize::from(CHANNELS);
-        let silent = flags & AUDCLNT_BUFFERFLAGS_SILENT.0 as u32 != 0 || data.is_null();
-        let samples = if silent {
-            vec![0; length]
-        } else {
-            unsafe { std::slice::from_raw_parts(data as *const i16, length) }.to_vec()
+impl Capture {
+    pub fn open(kind: &SourceKind) -> Result<Self> {
+        let format = wave_format();
+        let (client, flags) = match kind {
+            SourceKind::Output { device_id } => (
+                endpoint_client(device_id.as_deref(), true)?,
+                AUDCLNT_STREAMFLAGS_LOOPBACK
+                    | AUDCLNT_STREAMFLAGS_AUTOCONVERTPCM
+                    | AUDCLNT_STREAMFLAGS_SRC_DEFAULT_QUALITY,
+            ),
+            SourceKind::Input { device_id } => (
+                endpoint_client(device_id.as_deref(), false)?,
+                AUDCLNT_STREAMFLAGS_AUTOCONVERTPCM | AUDCLNT_STREAMFLAGS_SRC_DEFAULT_QUALITY,
+            ),
+            SourceKind::App { pid } => (process_loopback_client(*pid)?, AUDCLNT_STREAMFLAGS_LOOPBACK),
         };
-        unsafe { capture.reader.ReleaseBuffer(frames) }?;
 
-        let position = (qpc_position != 0).then(|| ticks_to_frames(qpc_position as i64 - started_at));
-        send(timeline.place(position, samples));
+        unsafe { client.Initialize(AUDCLNT_SHAREMODE_SHARED, flags, BUFFER_TICKS, 0, &format, None) }?;
+        let reader = unsafe { client.GetService::<IAudioCaptureClient>() }?;
+        unsafe { client.Start() }?;
+        Ok(Self { client, reader })
     }
-    Ok(())
+
+    /// Hands every packet captured so far to `packet`, with its QPC time when Windows knows it.
+    pub fn drain(&self, mut packet: impl FnMut(Option<i64>, Vec<i16>)) -> Result<()> {
+        while unsafe { self.reader.GetNextPacketSize() }? > 0 {
+            let mut data = std::ptr::null_mut();
+            let mut frames = 0u32;
+            let mut flags = 0u32;
+            let mut qpc_position = 0u64;
+            unsafe { self.reader.GetBuffer(&mut data, &mut frames, &mut flags, None, Some(&mut qpc_position)) }?;
+
+            let length = frames as usize * usize::from(CHANNELS);
+            let silent = flags & AUDCLNT_BUFFERFLAGS_SILENT.0 as u32 != 0 || data.is_null();
+            let samples = if silent {
+                vec![0; length]
+            } else {
+                unsafe { std::slice::from_raw_parts(data as *const i16, length) }.to_vec()
+            };
+            unsafe { self.reader.ReleaseBuffer(frames) }?;
+
+            packet((qpc_position != 0).then_some(qpc_position as i64), samples);
+        }
+        Ok(())
+    }
+}
+
+impl Drop for Capture {
+    fn drop(&mut self) {
+        let _ = unsafe { self.client.Stop() };
+    }
 }
 
 fn wave_format() -> WAVEFORMATEX {
@@ -171,26 +202,6 @@ fn wave_format() -> WAVEFORMATEX {
         wBitsPerSample: BITS_PER_SAMPLE,
         cbSize: 0,
     }
-}
-
-fn open(kind: &SourceKind) -> Result<Capture> {
-    let format = wave_format();
-    let (client, flags) = match kind {
-        SourceKind::Output { device_id } => (
-            endpoint_client(device_id.as_deref(), true)?,
-            AUDCLNT_STREAMFLAGS_LOOPBACK | AUDCLNT_STREAMFLAGS_AUTOCONVERTPCM | AUDCLNT_STREAMFLAGS_SRC_DEFAULT_QUALITY,
-        ),
-        SourceKind::Input { device_id } => (
-            endpoint_client(device_id.as_deref(), false)?,
-            AUDCLNT_STREAMFLAGS_AUTOCONVERTPCM | AUDCLNT_STREAMFLAGS_SRC_DEFAULT_QUALITY,
-        ),
-        SourceKind::App { pid } => (process_loopback_client(*pid)?, AUDCLNT_STREAMFLAGS_LOOPBACK),
-    };
-
-    unsafe { client.Initialize(AUDCLNT_SHAREMODE_SHARED, flags, BUFFER_TICKS, 0, &format, None) }?;
-    let reader = unsafe { client.GetService::<IAudioCaptureClient>() }?;
-    unsafe { client.Start() }?;
-    Ok(Capture { client, reader })
 }
 
 fn endpoint_client(device_id: Option<&str>, output: bool) -> Result<IAudioClient> {

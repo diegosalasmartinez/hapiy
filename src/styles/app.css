@@ -552,6 +552,37 @@ button.device:hover:not(:disabled) span {
   text-decoration: underline;
 }
 
+.meter {
+  grid-column: 2 / 4;
+  height: 3px;
+  margin-top: 8px;
+  overflow: hidden;
+  border-radius: 2px;
+  background: var(--meter-track);
+}
+
+.meter i {
+  display: block;
+  width: 0;
+  height: 100%;
+  background: var(--meter);
+  transition: width 0.09s linear;
+}
+
+.meter i.hot {
+  background: var(--rec-ink);
+}
+
+.track[data-enabled="false"] .meter {
+  visibility: hidden;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .meter i {
+    transition: none;
+  }
+}
+
 .track-actions {
   display: flex;
   align-items: center;

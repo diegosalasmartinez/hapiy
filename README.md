@@ -8,25 +8,29 @@ any editor.
 Hapiy deliberately does one thing. There are no scenes, overlays or streaming
 options.
 
-> **Status:** early development. Source selection and settings work; the
-> recording engine is in progress.
+> **Status:** early development. Expect rough edges.
 
 ## Features
 
 - Full-screen capture of any connected monitor, with a live preview.
 - System sound, a microphone and individual apps as separate audio tracks.
-- Per-app audio, so a call or a browser tab can be recorded without
+- Per-app audio, so a call or a browser can be recorded without
   notifications or music from other apps.
-- MP4 or MKV output at 30 or 60 fps, with an optional extra track that mixes
-  all audio for players that only play the first track.
+- MP4 output at 30 or 60 fps with hardware H.264 encoding, plus an optional
+  track that mixes all audio for players that only play the first track.
+- Recordings survive crashes: the file is written in self-contained fragments
+  and finished automatically the next time Hapiy starts.
+- Hapiy's own window never appears in the recording.
+- Start and stop from anywhere with <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>R</kbd>.
 - Slate, Light and Graphite themes, or follow the Windows setting.
 
 ## Requirements
 
-- Windows 10 version 2004 or later. Per-app audio relies on the process
-  loopback API introduced in that release.
-- Windows 11 for a title bar that matches the app theme. Windows 10 uses the
-  standard light or dark title bar.
+- Windows 10 version 2004 or later. Per-app audio and keeping Hapiy's window
+  out of recordings rely on APIs introduced in that release.
+- Windows 11 for a title bar that matches the app theme and for recording
+  without the yellow capture border. Windows 10 uses the standard title bar
+  and shows the border.
 
 ## Development
 

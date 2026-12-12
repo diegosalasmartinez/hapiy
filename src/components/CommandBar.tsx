@@ -1,50 +1,65 @@
+import type { RecorderPhase, RecorderStatus } from "../lib/recorder";
 import { Keys } from "./Controls";
-import { SettingsIcon } from "./Icons";
+import { CheckIcon, SettingsIcon } from "./Icons";
 
-export const RECORD_SHORTCUT = ["Ctrl", "Shift", "R"];
+export const RECORD_SHORTCUT = ["Ctrl", "Alt", "R"];
+
+const RECORD_LABELS: Record<RecorderPhase, string> = {
+  idle: "Record",
+  starting: "Starting…",
+  recording: "Stop",
+  saving: "Saving…",
+};
+
+const fileName = (path: string) => path.split("\\").pop() ?? path;
 
 interface CommandBarProps {
-  recording: boolean;
+  phase: RecorderPhase;
   canRecord: boolean;
-  recordHint?: string;
   elapsed: string;
+  status: RecorderStatus | null;
   folderLabel: string;
   settingsOpen: boolean;
   onToggleRecording: () => void;
+  onRevealFile: (path: string) => void;
   onOpenFolder: () => void;
   onToggleSettings: () => void;
 }
 
 export function CommandBar({
-  recording,
+  phase,
   canRecord,
-  recordHint,
   elapsed,
+  status,
   folderLabel,
   settingsOpen,
   onToggleRecording,
+  onRevealFile,
   onOpenFolder,
   onToggleSettings,
 }: CommandBarProps) {
+  const busy = phase === "starting" || phase === "saving";
+
   return (
     <footer className="command-bar">
       <button
         type="button"
         className="button accent record"
-        data-recording={recording}
-        disabled={!canRecord}
-        title={recordHint}
+        data-recording={phase === "recording"}
+        disabled={busy || (phase === "idle" && !canRecord)}
         onClick={onToggleRecording}
       >
         <span className="record-dot" aria-hidden="true" />
-        {recording ? "Stop" : "Record"}
+        {RECORD_LABELS[phase]}
       </button>
-      {recording ? (
+      {phase === "recording" ? (
         <span className="timer" role="timer">
           {elapsed}
         </span>
+      ) : status ? (
+        <Status status={status} onRevealFile={onRevealFile} />
       ) : (
-        <Keys keys={RECORD_SHORTCUT} label="Shortcut: Control Shift R" />
+        <Keys keys={RECORD_SHORTCUT} label="Shortcut: Control Alt R" />
       )}
       <span className="spacer" />
       <div className="where">
@@ -65,5 +80,28 @@ export function CommandBar({
         <SettingsIcon />
       </button>
     </footer>
+  );
+}
+
+function Status({ status, onRevealFile }: { status: RecorderStatus; onRevealFile: (path: string) => void }) {
+  if (status.kind === "error") {
+    return (
+      <span className="status error caption" role="alert" title={status.detail}>
+        {status.message}
+      </span>
+    );
+  }
+
+  const label = status.kind === "saved" ? "Saved" : status.count > 1 ? `Recovered ${status.count} recordings` : "Recovered";
+  return (
+    <span className="status caption" role="status">
+      <span className="status-icon" aria-hidden="true">
+        <CheckIcon />
+      </span>
+      <span>{label}:</span>
+      <button type="button" className="file-link" title="Show in folder" onClick={() => onRevealFile(status.path)}>
+        {fileName(status.path)}
+      </button>
+    </span>
   );
 }

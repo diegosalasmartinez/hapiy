@@ -1,5 +1,5 @@
 import { useEffect, useRef } from "react";
-import type { Container, FrameRate, Settings, ThemeChoice } from "../lib/settings";
+import type { FrameRate, Settings, ThemeChoice } from "../lib/settings";
 import { Keys, Segmented, Switch } from "./Controls";
 import { BackIcon } from "./Icons";
 import { RECORD_SHORTCUT } from "./CommandBar";
@@ -87,19 +87,6 @@ export function SettingsPanel({ open, settings, folderLabel, locked, onChange, o
                 { value: 60, label: "60" },
               ]}
               onChange={(frameRate) => onChange({ frameRate })}
-            />
-          </div>
-          <div className="setting">
-            <span>Format</span>
-            <Segmented<Container>
-              label="Format"
-              value={settings.container}
-              disabled={locked}
-              options={[
-                { value: "mp4", label: "MP4" },
-                { value: "mkv", label: "MKV" },
-              ]}
-              onChange={(container) => onChange({ container })}
             />
           </div>
           <div className="setting">

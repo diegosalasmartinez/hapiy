@@ -31,7 +31,7 @@ export function OutputSummary({ monitor, tracks, settings }: OutputSummaryProps)
       </div>
       {monitor && (
         <span className="caption mono">
-          {settings.container.toUpperCase()} · {monitor.width}×{monitor.height} · {settings.frameRate} fps
+          MP4 · {monitor.width}×{monitor.height} · {settings.frameRate} fps
         </span>
       )}
     </div>

@@ -47,3 +47,22 @@ export interface TitleBarColors {
 }
 
 export const applyWindowTheme = (colors: TitleBarColors) => invoke<void>("apply_window_theme", { colors });
+
+export type SourceRequest =
+  | { kind: "system"; deviceId: string | null }
+  | { kind: "microphone"; deviceId: string | null }
+  | { kind: "app"; pid: number };
+
+export interface RecordingRequest {
+  monitorId: number;
+  frameRate: number;
+  folder: string;
+  sources: SourceRequest[];
+  mixedTrack: boolean;
+}
+
+export const startRecording = (request: RecordingRequest) => invoke<void>("start_recording", { request });
+
+export const stopRecording = () => invoke<string>("stop_recording");
+
+export const recoverRecordings = (folder: string) => invoke<string[]>("recover_recordings", { folder });

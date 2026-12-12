@@ -1,4 +1,5 @@
 import { open as openDialog } from "@tauri-apps/plugin-dialog";
+import { revealItemInDir } from "@tauri-apps/plugin-opener";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { AudioPanel } from "./components/AudioPanel";
 import { CommandBar } from "./components/CommandBar";
@@ -10,13 +11,17 @@ import {
   type AudioApp,
   type AudioDevices,
   type MonitorInfo,
+  type RecordingRequest,
+  type SourceRequest,
   defaultOutputFolder,
   listAudioApps,
   listAudioDevices,
   listMonitors,
   openFolder,
+  recoverRecordings,
 } from "./lib/api";
 import { displayFolder, formatDuration } from "./lib/format";
+import { useRecorder } from "./lib/recorder";
 import { useSettings } from "./lib/settings";
 import { useTheme } from "./lib/theme";
 import { type Track, resolveDevice } from "./lib/tracks";
@@ -36,7 +41,6 @@ export default function App() {
   const [appTracks, setAppTracks] = useState<AppTrack[]>([]);
   const [defaultFolder, setDefaultFolder] = useState<string | null>(null);
   const [settingsOpen, setSettingsOpen] = useState(false);
-  const recording = false;
 
   const refreshSources = useCallback(async () => {
     const [nextMonitors, nextDevices] = await Promise.all([listMonitors(), listAudioDevices()]);
@@ -92,6 +96,34 @@ export default function App() {
     ];
   }, [devices, settings.systemAudio, settings.microphone, appTracks]);
 
+  const folder = settings.folder ?? defaultFolder;
+
+  const buildRequest = (): RecordingRequest | null => {
+    if (!monitor || !folder) return null;
+    const sources: SourceRequest[] = [];
+    const enabled = (key: string) => tracks.some((track) => track.key === key && track.enabled);
+    if (enabled("system")) sources.push({ kind: "system", deviceId: settings.systemAudio.deviceId });
+    if (enabled("microphone")) sources.push({ kind: "microphone", deviceId: settings.microphone.deviceId });
+    for (const track of appTracks) {
+      if (track.enabled) sources.push({ kind: "app", pid: track.app.pid });
+    }
+    return { monitorId: monitor.id, frameRate: settings.frameRate, folder, sources, mixedTrack: settings.mixedTrack };
+  };
+
+  const recorder = useRecorder(buildRequest);
+  const recording = recorder.phase !== "idle";
+  const elapsed = formatDuration(recorder.elapsed);
+
+  const { setStatus } = recorder;
+  useEffect(() => {
+    if (!folder) return;
+    recoverRecordings(folder).then((recovered) => {
+      if (recovered.length > 0) {
+        setStatus({ kind: "recovered", path: recovered[recovered.length - 1], count: recovered.length });
+      }
+    });
+  }, [folder, setStatus]);
+
   const toggleTrack = (key: string, enabled: boolean) => {
     if (key === "system") return updateSettings({ systemAudio: { ...settings.systemAudio, enabled } });
     if (key === "microphone") return updateSettings({ microphone: { ...settings.microphone, enabled } });
@@ -106,7 +138,6 @@ export default function App() {
     else updateSettings({ microphone: { ...settings.microphone, deviceId: stored } });
   };
 
-  const folder = settings.folder ?? defaultFolder;
   const videosFolder = defaultFolder?.slice(0, defaultFolder.lastIndexOf("\\")) ?? null;
   const folderLabel = folder ? displayFolder(folder, videosFolder) : "";
 
@@ -125,7 +156,7 @@ export default function App() {
             </span>
             <MonitorPicker monitors={monitors} selected={monitor} disabled={recording} onSelect={setMonitorId} />
           </div>
-          <Preview monitorId={monitor?.id} recording={recording} elapsed={formatDuration(0)} />
+          <Preview monitorId={monitor?.id} recording={recorder.phase === "recording"} elapsed={elapsed} />
           <OutputSummary monitor={monitor} tracks={tracks} settings={settings} />
         </section>
 
@@ -154,13 +185,14 @@ export default function App() {
       </div>
 
       <CommandBar
-        recording={recording}
-        canRecord={false}
-        recordHint="Recording isn't available yet"
-        elapsed={formatDuration(0)}
+        phase={recorder.phase}
+        canRecord={Boolean(monitor && folder)}
+        elapsed={elapsed}
+        status={recorder.status}
         folderLabel={folderLabel}
         settingsOpen={settingsOpen}
-        onToggleRecording={() => {}}
+        onToggleRecording={recorder.toggle}
+        onRevealFile={(path) => revealItemInDir(path)}
         onOpenFolder={() => folder && openFolder(folder)}
         onToggleSettings={() => setSettingsOpen((value) => !value)}
       />

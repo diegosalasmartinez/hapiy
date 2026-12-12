@@ -13,10 +13,18 @@ export interface Track {
   executable?: string;
 }
 
-/** Audio tracks are numbered in list order, counting only the sources that will be recorded. */
+/**
+ * With more than one source, track 1 holds all the audio mixed so that players that only
+ * play the first track still play everything. Sources follow in list order.
+ */
+export function hasMixedTrack(tracks: Track[]) {
+  return tracks.filter((track) => track.enabled).length > 1;
+}
+
 export function trackNumbers(tracks: Track[]) {
+  const first = hasMixedTrack(tracks) ? 2 : 1;
   const numbers = new Map<string, number>();
-  tracks.filter((track) => track.enabled).forEach((track, index) => numbers.set(track.key, index + 1));
+  tracks.filter((track) => track.enabled).forEach((track, index) => numbers.set(track.key, first + index));
   return numbers;
 }
 

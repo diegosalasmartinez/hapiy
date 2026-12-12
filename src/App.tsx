@@ -107,7 +107,7 @@ export default function App() {
     for (const track of appTracks) {
       if (track.enabled) sources.push({ kind: "app", pid: track.app.pid });
     }
-    return { monitorId: monitor.id, frameRate: settings.frameRate, folder, sources, mixedTrack: settings.mixedTrack };
+    return { monitorId: monitor.id, frameRate: settings.frameRate, folder, sources };
   };
 
   const recorder = useRecorder(buildRequest);

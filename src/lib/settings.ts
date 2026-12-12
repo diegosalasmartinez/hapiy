@@ -6,7 +6,6 @@ export type FrameRate = 30 | 60;
 export interface Settings {
   theme: ThemeChoice;
   frameRate: FrameRate;
-  mixedTrack: boolean;
   /** Null means the default Videos\Hapiy folder. */
   folder: string | null;
   systemAudio: { enabled: boolean; deviceId: string | null };
@@ -18,7 +17,6 @@ const STORAGE_KEY = "hapiy.settings";
 const DEFAULTS: Settings = {
   theme: "slate",
   frameRate: 60,
-  mixedTrack: false,
   folder: null,
   systemAudio: { enabled: true, deviceId: null },
   microphone: { enabled: true, deviceId: null },

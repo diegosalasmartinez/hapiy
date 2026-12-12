@@ -58,7 +58,6 @@ export interface RecordingRequest {
   frameRate: number;
   folder: string;
   sources: SourceRequest[];
-  mixedTrack: boolean;
 }
 
 export const startRecording = (request: RecordingRequest) => invoke<void>("start_recording", { request });

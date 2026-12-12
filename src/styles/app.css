@@ -421,15 +421,19 @@ kbd {
 
 .output {
   display: flex;
-  flex-wrap: wrap;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.output-head {
+  display: flex;
   align-items: center;
-  gap: 6px 12px;
-  min-height: var(--h-compact);
+  justify-content: space-between;
+  gap: 12px;
 }
 
 .tags {
   display: flex;
-  flex: 1;
   flex-wrap: wrap;
   align-items: center;
   gap: 4px 12px;

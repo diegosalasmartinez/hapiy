@@ -1,6 +1,6 @@
 import type { MonitorInfo } from "../lib/api";
 import type { Settings } from "../lib/settings";
-import type { Track } from "../lib/tracks";
+import { type Track, hasMixedTrack, trackNumbers } from "../lib/tracks";
 
 interface OutputSummaryProps {
   monitor: MonitorInfo | undefined;
@@ -9,18 +9,25 @@ interface OutputSummaryProps {
 }
 
 export function OutputSummary({ monitor, tracks, settings }: OutputSummaryProps) {
-  const enabled = tracks.filter((track) => track.enabled);
+  const numbers = trackNumbers(tracks);
   const items = [
     { number: "V", label: "Video" },
-    ...enabled.map((track, index) => ({ number: `A${index + 1}`, label: track.name })),
+    ...(hasMixedTrack(tracks) ? [{ number: "A1", label: "All audio" }] : []),
+    ...tracks
+      .filter((track) => track.enabled)
+      .map((track) => ({ number: `A${numbers.get(track.key)}`, label: track.name })),
   ];
-  if (settings.mixedTrack && enabled.length > 1) {
-    items.push({ number: `A${enabled.length + 1}`, label: "All audio mixed" });
-  }
 
   return (
     <div className="output">
-      <span className="caption">In the file</span>
+      <div className="output-head">
+        <span className="caption">In the file</span>
+        {monitor && (
+          <span className="caption mono">
+            MP4 · {monitor.width}×{monitor.height} · {settings.frameRate} fps
+          </span>
+        )}
+      </div>
       <div className="tags">
         {items.map((item) => (
           <span key={item.number} className="tag">
@@ -29,11 +36,6 @@ export function OutputSummary({ monitor, tracks, settings }: OutputSummaryProps)
           </span>
         ))}
       </div>
-      {monitor && (
-        <span className="caption mono">
-          MP4 · {monitor.width}×{monitor.height} · {settings.frameRate} fps
-        </span>
-      )}
     </div>
   );
 }

@@ -22,6 +22,8 @@ use crate::error::{Error, Result};
 /// stale frames.
 const MAX_LATE_FRAMES: i64 = 4;
 
+const MIXED_TRACK: usize = 0;
+
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct RecordingRequest {
@@ -29,7 +31,6 @@ pub struct RecordingRequest {
     frame_rate: u32,
     folder: PathBuf,
     sources: Vec<SourceRequest>,
-    mixed_track: bool,
 }
 
 #[derive(Deserialize)]
@@ -102,7 +103,7 @@ fn record(request: RecordingRequest, target: PathBuf, stop: Arc<AtomicBool>, rea
         let (width, height) = capture.size();
         let video = VideoFormat { width, height, frame_rate: request.frame_rate };
 
-        let mix = (request.mixed_track && request.sources.len() > 1).then(|| mixed_sources(&request.sources));
+        let mix = (request.sources.len() > 1).then(|| mixed_sources(&request.sources));
         let audio_tracks = request.sources.len() + usize::from(mix.is_some());
         let writer = Writer::create(&partial, &gpu, &video, audio_tracks)?;
 
@@ -128,13 +129,15 @@ fn record(request: RecordingRequest, target: PathBuf, stop: Arc<AtomicBool>, rea
     };
     let _ = ready.send(Ok(()));
 
-    let mixed_track = request.sources.len();
+    // Most players only play the first audio track, so the mix goes first and every source
+    // follows on its own track.
+    let first_source_track = usize::from(mixer.is_some());
     let write_chunk = |mixer: &mut Option<Mixer>, chunk: AudioChunk| -> Result<()> {
-        writer.write_audio(chunk.track, chunk.span.start_frame, &chunk.span.samples)?;
+        writer.write_audio(first_source_track + chunk.track, chunk.span.start_frame, &chunk.span.samples)?;
         if let Some(mixer) = mixer {
             mixer.push(chunk.track, &chunk.span.samples);
             if let Some((start, samples)) = mixer.take() {
-                writer.write_audio(mixed_track, start / u64::from(CHANNELS), &samples)?;
+                writer.write_audio(MIXED_TRACK, start / u64::from(CHANNELS), &samples)?;
             }
         }
         Ok(())
@@ -170,7 +173,7 @@ fn record(request: RecordingRequest, target: PathBuf, stop: Arc<AtomicBool>, rea
     }
     drain(&chunks, |chunk| write_chunk(&mut mixer, chunk));
     if let Some((start, samples)) = mixer.as_mut().and_then(Mixer::finish) {
-        let _ = writer.write_audio(mixed_track, start / u64::from(CHANNELS), &samples);
+        let _ = writer.write_audio(MIXED_TRACK, start / u64::from(CHANNELS), &samples);
     }
     drop(capture);
     writer.finish()?;

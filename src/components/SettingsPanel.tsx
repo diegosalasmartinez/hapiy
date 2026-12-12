@@ -1,6 +1,6 @@
 import { useEffect, useRef } from "react";
 import type { FrameRate, Settings, ThemeChoice } from "../lib/settings";
-import { Keys, Segmented, Switch } from "./Controls";
+import { Keys, Segmented } from "./Controls";
 import { BackIcon } from "./Icons";
 import { RECORD_SHORTCUT } from "./CommandBar";
 
@@ -87,18 +87,6 @@ export function SettingsPanel({ open, settings, folderLabel, locked, onChange, o
                 { value: 60, label: "60" },
               ]}
               onChange={(frameRate) => onChange({ frameRate })}
-            />
-          </div>
-          <div className="setting">
-            <div>
-              Extra track with all audio mixed
-              <span className="caption sub">For players that only play the first audio track</span>
-            </div>
-            <Switch
-              checked={settings.mixedTrack}
-              disabled={locked}
-              label="Extra track with all audio mixed"
-              onChange={(mixedTrack) => onChange({ mixedTrack })}
             />
           </div>
           <div className="setting">

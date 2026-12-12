@@ -16,6 +16,10 @@ pub enum Error {
     Opener(#[from] tauri_plugin_opener::Error),
     #[error("monitor {0} is no longer connected")]
     MonitorNotFound(u32),
+    #[error("a recording is already in progress")]
+    AlreadyRecording,
+    #[error("no recording is in progress")]
+    NotRecording,
     #[error("background task did not complete")]
     Task,
 }

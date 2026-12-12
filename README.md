@@ -16,11 +16,13 @@ options.
 - System sound, a microphone and individual apps as separate audio tracks.
 - Per-app audio, so a call or a browser can be recorded without
   notifications or music from other apps.
-- MP4 output at 30 or 60 fps with hardware H.264 encoding, plus an optional
-  track that mixes all audio for players that only play the first track.
+- MP4 output at 30 or 60 fps with hardware H.264 encoding. With more than one
+  source, the first audio track mixes them all, so players that only play the
+  first track still play everything.
 - Recordings survive crashes: the file is written in self-contained fragments
   and finished automatically the next time Hapiy starts.
-- Hapiy's own window never appears in the recording.
+- Hapiy's own window hides from screen capture while recording, so it never
+  appears in the video.
 - Start and stop from anywhere with <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>R</kbd>.
 - Slate, Light and Graphite themes, or follow the Windows setting.
 

@@ -37,7 +37,8 @@ const SILENCE_LAG_FRAMES: u64 = SAMPLE_RATE as u64 / 10;
 #[derive(Clone, Debug)]
 pub enum SourceKind {
     Output { device_id: Option<String> },
-    Input { device_id: Option<String> },
+    /// `gain` multiplies every sample; 1.0 keeps the device's level.
+    Input { device_id: Option<String>, gain: f32 },
     App { pid: u32 },
 }
 
@@ -137,11 +138,16 @@ fn run(
 pub struct Capture {
     client: IAudioClient,
     reader: IAudioCaptureClient,
+    gain: f32,
 }
 
 impl Capture {
     pub fn open(kind: &SourceKind) -> Result<Self> {
         let format = wave_format();
+        let gain = match kind {
+            SourceKind::Input { gain, .. } => *gain,
+            _ => 1.0,
+        };
         let (client, flags) = match kind {
             SourceKind::Output { device_id } => (
                 endpoint_client(device_id.as_deref(), true)?,
@@ -149,7 +155,7 @@ impl Capture {
                     | AUDCLNT_STREAMFLAGS_AUTOCONVERTPCM
                     | AUDCLNT_STREAMFLAGS_SRC_DEFAULT_QUALITY,
             ),
-            SourceKind::Input { device_id } => (
+            SourceKind::Input { device_id, .. } => (
                 endpoint_client(device_id.as_deref(), false)?,
                 AUDCLNT_STREAMFLAGS_AUTOCONVERTPCM | AUDCLNT_STREAMFLAGS_SRC_DEFAULT_QUALITY,
             ),
@@ -159,7 +165,7 @@ impl Capture {
         unsafe { client.Initialize(AUDCLNT_SHAREMODE_SHARED, flags, BUFFER_TICKS, 0, &format, None) }?;
         let reader = unsafe { client.GetService::<IAudioCaptureClient>() }?;
         unsafe { client.Start() }?;
-        Ok(Self { client, reader })
+        Ok(Self { client, reader, gain })
     }
 
     /// Hands every packet captured so far to `packet`, with its QPC time when Windows knows it.
@@ -176,7 +182,14 @@ impl Capture {
             let samples = if silent {
                 vec![0; length]
             } else {
-                unsafe { std::slice::from_raw_parts(data as *const i16, length) }.to_vec()
+                let raw = unsafe { std::slice::from_raw_parts(data as *const i16, length) };
+                if self.gain == 1.0 {
+                    raw.to_vec()
+                } else {
+                    raw.iter()
+                        .map(|&sample| (f32::from(sample) * self.gain).clamp(f32::from(i16::MIN), f32::from(i16::MAX)) as i16)
+                        .collect()
+                }
             };
             unsafe { self.reader.ReleaseBuffer(frames) }?;
 

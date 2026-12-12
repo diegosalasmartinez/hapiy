@@ -9,7 +9,8 @@ export interface Settings {
   /** Null means the default Videos\Hapiy folder. */
   folder: string | null;
   systemAudio: { enabled: boolean; deviceId: string | null };
-  microphone: { enabled: boolean; deviceId: string | null };
+  /** Boost in dB, from 0 to 12, for microphones that record too quietly. */
+  microphone: { enabled: boolean; deviceId: string | null; boostDb: number };
 }
 
 const STORAGE_KEY = "hapiy.settings";
@@ -19,13 +20,18 @@ const DEFAULTS: Settings = {
   frameRate: 60,
   folder: null,
   systemAudio: { enabled: true, deviceId: null },
-  microphone: { enabled: true, deviceId: null },
+  microphone: { enabled: true, deviceId: null, boostDb: 0 },
 };
 
 function load(): Settings {
   try {
     const stored = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? "{}") as Partial<Settings>;
-    return { ...DEFAULTS, ...stored };
+    return {
+      ...DEFAULTS,
+      ...stored,
+      systemAudio: { ...DEFAULTS.systemAudio, ...stored.systemAudio },
+      microphone: { ...DEFAULTS.microphone, ...stored.microphone },
+    };
   } catch {
     return DEFAULTS;
   }

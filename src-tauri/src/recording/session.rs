@@ -37,15 +37,25 @@ pub struct RecordingRequest {
 #[serde(tag = "kind", rename_all = "camelCase", rename_all_fields = "camelCase")]
 pub enum SourceRequest {
     System { device_id: Option<String> },
-    Microphone { device_id: Option<String> },
+    Microphone {
+        device_id: Option<String>,
+        #[serde(default)]
+        boost_db: f32,
+    },
     App { pid: u32 },
 }
+
+/// Beyond this, room noise rises as much as the voice and a closer microphone works better.
+const MAX_BOOST_DB: f32 = 12.0;
 
 impl SourceRequest {
     pub fn kind(&self) -> SourceKind {
         match self {
             Self::System { device_id } => SourceKind::Output { device_id: device_id.clone() },
-            Self::Microphone { device_id } => SourceKind::Input { device_id: device_id.clone() },
+            Self::Microphone { device_id, boost_db } => SourceKind::Input {
+                device_id: device_id.clone(),
+                gain: 10f32.powf(boost_db.clamp(0.0, MAX_BOOST_DB) / 20.0),
+            },
             Self::App { pid } => SourceKind::App { pid: *pid },
         }
     }

@@ -87,6 +87,7 @@ export default function App() {
         source: { kind: "microphone", deviceId: settings.microphone.deviceId },
         devices: devices.inputs,
         device: input,
+        boostDb: settings.microphone.boostDb,
       },
       ...appTracks.map(({ app, enabled }) => ({
         key: app.executable,
@@ -110,7 +111,9 @@ export default function App() {
 
   const buildRequest = (): RecordingRequest | null => {
     if (!monitor || !folder) return null;
-    const sources = tracks.filter((track) => track.enabled).map((track) => track.source);
+    const sources = tracks
+      .filter((track) => track.enabled)
+      .map((track) => (track.boostDb ? { ...track.source, boostDb: track.boostDb } : track.source));
     return { monitorId: monitor.id, frameRate: settings.frameRate, folder, sources };
   };
 
@@ -170,6 +173,7 @@ export default function App() {
             locked={recording}
             onToggle={toggleTrack}
             onSelectDevice={selectDevice}
+            onBoost={(boostDb) => updateSettings({ microphone: { ...settings.microphone, boostDb } })}
             onRemove={(key) => setAppTracks((current) => current.filter((track) => track.app.executable !== key))}
             onAddApp={(app) => setAppTracks((current) => [...current, { app, enabled: true }])}
             loadApps={listAudioApps}

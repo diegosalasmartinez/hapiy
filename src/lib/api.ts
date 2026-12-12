@@ -50,7 +50,7 @@ export const applyWindowTheme = (colors: TitleBarColors) => invoke<void>("apply_
 
 export type SourceRequest =
   | { kind: "system"; deviceId: string | null }
-  | { kind: "microphone"; deviceId: string | null }
+  | { kind: "microphone"; deviceId: string | null; boostDb?: number }
   | { kind: "app"; pid: number };
 
 export interface RecordingRequest {

@@ -573,6 +573,30 @@ button.device:hover:not(:disabled) span {
   background: var(--rec-ink);
 }
 
+.boost {
+  display: flex;
+  grid-column: 2 / 4;
+  align-items: center;
+  gap: 8px;
+  margin-top: 6px;
+  color: var(--muted);
+}
+
+.boost input {
+  flex: 1;
+  min-width: 0;
+  height: 16px;
+  margin: 0;
+  accent-color: var(--accent);
+}
+
+.boost-value {
+  min-width: 40px;
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
 .track[data-enabled="false"] .meter {
   visibility: hidden;
 }

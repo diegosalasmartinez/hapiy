@@ -19,17 +19,30 @@ const ICONS: Record<TrackKind, typeof SpeakerIcon> = {
   app: AppWindowIcon,
 };
 
+/** Matches the backend limit: past +12 dB, room noise rises as much as the voice. */
+const MAX_BOOST_DB = 12;
+
 interface AudioPanelProps {
   tracks: Track[];
   locked: boolean;
   onToggle: (key: string, enabled: boolean) => void;
   onSelectDevice: (key: string, deviceId: string) => void;
+  onBoost: (boostDb: number) => void;
   onRemove: (key: string) => void;
   onAddApp: (app: AudioApp) => void;
   loadApps: () => Promise<AudioApp[]>;
 }
 
-export function AudioPanel({ tracks, locked, onToggle, onSelectDevice, onRemove, onAddApp, loadApps }: AudioPanelProps) {
+export function AudioPanel({
+  tracks,
+  locked,
+  onToggle,
+  onSelectDevice,
+  onBoost,
+  onRemove,
+  onAddApp,
+  loadApps,
+}: AudioPanelProps) {
   const numbers = trackNumbers(tracks);
 
   return (
@@ -49,6 +62,7 @@ export function AudioPanel({ tracks, locked, onToggle, onSelectDevice, onRemove,
             locked={locked}
             onToggle={onToggle}
             onSelectDevice={onSelectDevice}
+            onBoost={onBoost}
             onRemove={onRemove}
           />
         ))}
@@ -69,10 +83,11 @@ interface TrackRowProps {
   locked: boolean;
   onToggle: (key: string, enabled: boolean) => void;
   onSelectDevice: (key: string, deviceId: string) => void;
+  onBoost: (boostDb: number) => void;
   onRemove: (key: string) => void;
 }
 
-function TrackRow({ track, number, locked, onToggle, onSelectDevice, onRemove }: TrackRowProps) {
+function TrackRow({ track, number, locked, onToggle, onSelectDevice, onBoost, onRemove }: TrackRowProps) {
   const Icon = ICONS[track.kind];
   const deviceRef = useRef<HTMLButtonElement>(null);
   const [menuOpen, setMenuOpen] = useState(false);
@@ -131,7 +146,23 @@ function TrackRow({ track, number, locked, onToggle, onSelectDevice, onRemove }:
           />
         </span>
       </div>
-      <Meter source={track.key} />
+      <Meter source={track.key} gain={10 ** ((track.boostDb ?? 0) / 20)} />
+      {track.kind === "microphone" && track.enabled && (
+        <label className="boost caption" title={lockedHint}>
+          <span>Boost</span>
+          <input
+            type="range"
+            min={0}
+            max={MAX_BOOST_DB}
+            step={1}
+            value={track.boostDb ?? 0}
+            disabled={locked}
+            aria-valuetext={`plus ${track.boostDb ?? 0} decibels`}
+            onChange={(event) => onBoost(Number(event.currentTarget.value))}
+          />
+          <span className="boost-value">{track.boostDb ? `+${track.boostDb}` : 0} dB</span>
+        </label>
+      )}
       {menuOpen && deviceRef.current && (
         <Menu anchor={deviceRef.current} role="listbox" label={`${track.name} device`} onClose={closeMenu}>
           {track.devices?.map((device) => (

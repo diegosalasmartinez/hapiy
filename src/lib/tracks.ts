@@ -13,6 +13,8 @@ export interface Track {
   devices?: AudioDevice[];
   device?: AudioDevice;
   executable?: string;
+  /** Microphone boost in dB. */
+  boostDb?: number;
 }
 
 /**

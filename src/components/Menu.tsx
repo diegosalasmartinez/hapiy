@@ -1,8 +1,6 @@
 import { type ReactNode, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-
-const GAP = 4;
-const EDGE = 8;
+import { placeOverlay } from "../lib/placement";
 
 interface MenuProps {
   anchor: HTMLElement;
@@ -20,13 +18,7 @@ export function Menu({ anchor, align = "start", role = "menu", label, onClose, c
   useLayoutEffect(() => {
     const menu = menuRef.current;
     if (!menu) return;
-    const target = anchor.getBoundingClientRect();
-    const { width, height } = menu.getBoundingClientRect();
-    const fitsBelow = target.bottom + GAP + height <= window.innerHeight - EDGE;
-    const top = fitsBelow ? target.bottom + GAP : Math.max(EDGE, target.top - GAP - height);
-    const preferred = align === "end" ? target.right - width : target.left;
-    const left = Math.min(Math.max(EDGE, preferred), window.innerWidth - width - EDGE);
-    setPosition({ top, left });
+    setPosition(placeOverlay(anchor, menu, align));
   }, [anchor, align]);
 
   useEffect(() => {

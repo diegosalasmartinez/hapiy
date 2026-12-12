@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { AudioPanel } from "./components/AudioPanel";
 import { CommandBar } from "./components/CommandBar";
 import { MonitorPicker } from "./components/MonitorPicker";
-import { OutputSummary } from "./components/OutputSummary";
+import { FileDetails } from "./components/FileDetails";
 import { Preview } from "./components/Preview";
 import { SettingsPanel } from "./components/SettingsPanel";
 import {
@@ -164,7 +164,6 @@ export default function App() {
             <MonitorPicker monitors={monitors} selected={monitor} disabled={recording} onSelect={setMonitorId} />
           </div>
           <Preview monitorId={monitor?.id} recording={recorder.phase === "recording"} elapsed={elapsed} />
-          <OutputSummary monitor={monitor} tracks={tracks} settings={settings} />
         </section>
 
         <aside className="side" aria-label="Audio sources">
@@ -198,6 +197,7 @@ export default function App() {
         elapsed={elapsed}
         status={recorder.status}
         folderLabel={folderLabel}
+        fileDetails={<FileDetails monitor={monitor} tracks={tracks} settings={settings} />}
         settingsOpen={settingsOpen}
         onToggleRecording={recorder.toggle}
         onRevealFile={(path) => revealItemInDir(path)}

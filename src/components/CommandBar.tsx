@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import type { RecorderPhase, RecorderStatus } from "../lib/recorder";
 import { CheckIcon, SettingsIcon } from "./Icons";
 
@@ -20,6 +21,7 @@ interface CommandBarProps {
   elapsed: string;
   status: RecorderStatus | null;
   folderLabel: string;
+  fileDetails: ReactNode;
   settingsOpen: boolean;
   onToggleRecording: () => void;
   onRevealFile: (path: string) => void;
@@ -33,6 +35,7 @@ export function CommandBar({
   elapsed,
   status,
   folderLabel,
+  fileDetails,
   settingsOpen,
   onToggleRecording,
   onRevealFile,
@@ -64,6 +67,7 @@ export function CommandBar({
         <span className="caption">or press {SHORTCUT_TEXT}</span>
       )}
       <span className="spacer" />
+      {fileDetails}
       <div className="where">
         <div className="caption">Saved to</div>
         <div>{folderLabel}</div>

@@ -20,7 +20,10 @@ use super::format::{BITS_PER_SAMPLE, BLOCK_ALIGN, CHANNELS, SAMPLE_RATE, frames_
 use super::gpu::Gpu;
 use crate::error::Result;
 
-const AAC_BYTES_PER_SECOND: u32 = 24_000;
+/// The mix is the track most people hear, so it gets the encoder's highest bitrate. Windows
+/// players also pick the audio track with the highest bitrate, which keeps them on the mix.
+const MIX_BYTES_PER_SECOND: u32 = 24_000;
+const SOURCE_BYTES_PER_SECOND: u32 = 20_000;
 const AAC_LC_PROFILE: u32 = 0x29;
 /// About 0.1 bits per pixel per frame: 12 Mbps for 1080p60, sharp text without huge files.
 const BITS_PER_PIXEL_FRAME: f64 = 0.1;
@@ -47,7 +50,8 @@ pub struct Writer {
 }
 
 impl Writer {
-    pub fn create(path: &Path, gpu: &Gpu, video: &VideoFormat, audio_tracks: usize) -> Result<Self> {
+    /// With `mixed`, the first audio track is the mix of all sources.
+    pub fn create(path: &Path, gpu: &Gpu, video: &VideoFormat, audio_tracks: usize, mixed: bool) -> Result<Self> {
         start_media_foundation();
         let attributes = attributes(3)?;
         unsafe {
@@ -61,8 +65,9 @@ impl Writer {
         unsafe { sink.SetInputMediaType(video_stream, &bgra_type(video)?, None) }?;
 
         let audio_streams = (0..audio_tracks)
-            .map(|_| {
-                let stream = unsafe { sink.AddStream(&aac_type()?) }?;
+            .map(|track| {
+                let bitrate = if mixed && track > 0 { SOURCE_BYTES_PER_SECOND } else { MIX_BYTES_PER_SECOND };
+                let stream = unsafe { sink.AddStream(&aac_type(bitrate)?) }?;
                 unsafe { sink.SetInputMediaType(stream, &pcm_type()?, None) }?;
                 Ok(stream)
             })
@@ -174,10 +179,10 @@ fn audio_type(subtype: &GUID) -> Result<IMFMediaType> {
     Ok(media_type)
 }
 
-fn aac_type() -> Result<IMFMediaType> {
+fn aac_type(bytes_per_second: u32) -> Result<IMFMediaType> {
     let media_type = audio_type(&MFAudioFormat_AAC)?;
     unsafe {
-        media_type.SetUINT32(&MF_MT_AUDIO_AVG_BYTES_PER_SECOND, AAC_BYTES_PER_SECOND)?;
+        media_type.SetUINT32(&MF_MT_AUDIO_AVG_BYTES_PER_SECOND, bytes_per_second)?;
         media_type.SetUINT32(&MF_MT_AAC_PAYLOAD_TYPE, 0)?;
         media_type.SetUINT32(&MF_MT_AAC_AUDIO_PROFILE_LEVEL_INDICATION, AAC_LC_PROFILE)?;
     }

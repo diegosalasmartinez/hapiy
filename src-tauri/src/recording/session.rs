@@ -105,7 +105,7 @@ fn record(request: RecordingRequest, target: PathBuf, stop: Arc<AtomicBool>, rea
 
         let mix = (request.sources.len() > 1).then(|| mixed_sources(&request.sources));
         let audio_tracks = request.sources.len() + usize::from(mix.is_some());
-        let writer = Writer::create(&partial, &gpu, &video, audio_tracks)?;
+        let writer = Writer::create(&partial, &gpu, &video, audio_tracks, mix.is_some())?;
 
         let started_at = clock::now();
         let (chunks_tx, chunks_rx) = channel();

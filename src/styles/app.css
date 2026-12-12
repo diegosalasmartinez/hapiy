@@ -147,7 +147,6 @@ h2 {
   height: 10px;
   border-radius: 50%;
   background: var(--rec);
-  box-shadow: 0 0 0 2px var(--on-accent);
 }
 
 .record[data-recording="true"],
@@ -159,7 +158,6 @@ h2 {
 .record[data-recording="true"] .record-dot {
   border-radius: 2px;
   background: var(--on-rec);
-  box-shadow: none;
 }
 
 .icon-button {

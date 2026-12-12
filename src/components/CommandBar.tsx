@@ -1,8 +1,9 @@
 import type { RecorderPhase, RecorderStatus } from "../lib/recorder";
-import { Keys } from "./Controls";
 import { CheckIcon, SettingsIcon } from "./Icons";
 
 export const RECORD_SHORTCUT = ["Ctrl", "Alt", "R"];
+
+const SHORTCUT_TEXT = RECORD_SHORTCUT.join("+");
 
 const RECORD_LABELS: Record<RecorderPhase, string> = {
   idle: "Record",
@@ -47,6 +48,7 @@ export function CommandBar({
         className="button accent record"
         data-recording={phase === "recording"}
         disabled={busy || (phase === "idle" && !canRecord)}
+        title={`${RECORD_LABELS[phase]} (${SHORTCUT_TEXT})`}
         onClick={onToggleRecording}
       >
         <span className="record-dot" aria-hidden="true" />
@@ -59,7 +61,7 @@ export function CommandBar({
       ) : status ? (
         <Status status={status} onRevealFile={onRevealFile} />
       ) : (
-        <Keys keys={RECORD_SHORTCUT} label="Shortcut: Control Alt R" />
+        <span className="caption">or press {SHORTCUT_TEXT}</span>
       )}
       <span className="spacer" />
       <div className="where">

@@ -11,10 +11,13 @@ mod timeline;
 mod writer;
 
 use std::path::PathBuf;
+use std::sync::mpsc::sync_channel;
 use std::sync::{Arc, Mutex};
 
 use tauri::{State, WebviewWindow};
-use windows::Win32::UI::WindowsAndMessaging::{SetWindowDisplayAffinity, WDA_EXCLUDEFROMCAPTURE};
+use windows::Win32::UI::WindowsAndMessaging::{
+    SetWindowDisplayAffinity, WDA_EXCLUDEFROMCAPTURE, WDA_NONE, WINDOW_DISPLAY_AFFINITY,
+};
 
 use crate::error::{Error, Result, blocking};
 use session::{Recording, RecordingRequest};
@@ -23,25 +26,40 @@ use session::{Recording, RecordingRequest};
 pub struct Recorder(Arc<Mutex<Option<Recording>>>);
 
 #[tauri::command]
-pub async fn start_recording(recorder: State<'_, Recorder>, request: RecordingRequest) -> Result<()> {
+pub async fn start_recording(
+    window: WebviewWindow,
+    recorder: State<'_, Recorder>,
+    request: RecordingRequest,
+) -> Result<()> {
     let slot = recorder.0.clone();
     blocking(move || {
         let mut current = slot.lock().map_err(|_| Error::Task)?;
         if current.is_some() {
             return Err(Error::AlreadyRecording);
         }
-        *current = Some(Recording::start(request)?);
-        Ok(())
+        set_capture_affinity(&window, WDA_EXCLUDEFROMCAPTURE)?;
+        match Recording::start(request) {
+            Ok(recording) => {
+                *current = Some(recording);
+                Ok(())
+            }
+            Err(error) => {
+                let _ = set_capture_affinity(&window, WDA_NONE);
+                Err(error)
+            }
+        }
     })
     .await
 }
 
 #[tauri::command]
-pub async fn stop_recording(recorder: State<'_, Recorder>) -> Result<PathBuf> {
+pub async fn stop_recording(window: WebviewWindow, recorder: State<'_, Recorder>) -> Result<PathBuf> {
     let slot = recorder.0.clone();
     blocking(move || {
         let recording = slot.lock().map_err(|_| Error::Task)?.take().ok_or(Error::NotRecording)?;
-        recording.stop()
+        let saved = recording.stop();
+        let _ = set_capture_affinity(&window, WDA_NONE);
+        saved
     })
     .await
 }
@@ -52,8 +70,18 @@ pub async fn recover_recordings(folder: PathBuf) -> Result<Vec<PathBuf>> {
     blocking(move || Ok(session::recover(&folder))).await
 }
 
-/// Keeps Hapiy out of its own recordings and screen preview.
-pub fn exclude_from_capture(window: &WebviewWindow) -> Result<()> {
-    unsafe { SetWindowDisplayAffinity(window.hwnd()?, WDA_EXCLUDEFROMCAPTURE) }?;
-    Ok(())
+/// Hapiy stays out of its own recordings, but outside a recording it must show up in
+/// screenshots like any other window. Waiting for the window's thread to apply the change
+/// keeps Hapiy out of the first frames.
+fn set_capture_affinity(window: &WebviewWindow, affinity: WINDOW_DISPLAY_AFFINITY) -> Result<()> {
+    let (done_tx, done_rx) = sync_channel(1);
+    let target = window.clone();
+    window.run_on_main_thread(move || {
+        let applied = target
+            .hwnd()
+            .map_err(Error::from)
+            .and_then(|hwnd| unsafe { SetWindowDisplayAffinity(hwnd, affinity) }.map_err(Error::from));
+        let _ = done_tx.send(applied);
+    })?;
+    done_rx.recv().map_err(|_| Error::Task)?
 }

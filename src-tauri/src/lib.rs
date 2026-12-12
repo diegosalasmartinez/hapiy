@@ -7,7 +7,7 @@ mod processes;
 mod recording;
 mod window_theme;
 
-use tauri::{Emitter, Manager};
+use tauri::Emitter;
 use tauri_plugin_global_shortcut::{Code, GlobalShortcutExt, Modifiers, Shortcut, ShortcutState};
 
 /// Ctrl+Alt+R works while another app has focus and, unlike Ctrl+Shift+R, does not take over
@@ -31,9 +31,6 @@ pub fn run() {
         )
         .manage(recording::Recorder::default())
         .setup(|app| {
-            if let Some(window) = app.get_webview_window("main") {
-                recording::exclude_from_capture(&window)?;
-            }
             // Another app may own the shortcut; recording still works from the button.
             let _ = app.global_shortcut().register(record_shortcut());
             Ok(())

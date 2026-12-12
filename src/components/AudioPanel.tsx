@@ -51,7 +51,6 @@ export function AudioPanel({
         <span className="strong" id="audio-title">
           Audio
         </span>
-        <span className="caption">Each source on its own track</span>
       </div>
       <div className="tracks" role="list" aria-labelledby="audio-title">
         {tracks.map((track) => (

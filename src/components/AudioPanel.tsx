@@ -227,6 +227,7 @@ function AddAppButton({ disabled, exclude, loadApps, onAddApp }: AddAppButtonPro
       </button>
       {open && buttonRef.current && (
         <Menu anchor={buttonRef.current} label="Apps with audio" onClose={close}>
+          <MenuNote>Records only that app's sound, without notifications or music from other apps.</MenuNote>
           {available === undefined && <MenuNote>Looking for apps…</MenuNote>}
           {available?.length === 0 && <MenuNote>No other apps are playing audio</MenuNote>}
           {available?.map((app) => (

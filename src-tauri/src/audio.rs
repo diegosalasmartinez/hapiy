@@ -124,6 +124,9 @@ pub async fn list_audio_apps() -> Result<Vec<AudioApp>> {
         let enumerator = device_enumerator()?;
         let processes = ProcessTable::snapshot()?;
         let own_pid = std::process::id();
+        // Another copy of Hapiy, such as the installed one next to a development build, is
+        // never something to record.
+        let own_name = std::env::current_exe().ok().and_then(|path| file_name(&path.to_string_lossy()));
 
         let mut apps = BTreeMap::new();
         for device in active_devices(&enumerator, eRender)? {
@@ -132,7 +135,7 @@ pub async fn list_audio_apps() -> Result<Vec<AudioApp>> {
                     continue;
                 };
                 let root = processes.app_root(pid, &executable);
-                if root == own_pid {
+                if root == own_pid || (own_name.is_some() && file_name(&executable) == own_name) {
                     continue;
                 }
                 apps.entry(executable.to_lowercase()).or_insert_with(|| AudioApp {
@@ -148,4 +151,8 @@ pub async fn list_audio_apps() -> Result<Vec<AudioApp>> {
         Ok(apps)
     })
     .await
+}
+
+fn file_name(path: &str) -> Option<String> {
+    std::path::Path::new(path).file_name().map(|name| name.to_string_lossy().to_lowercase())
 }

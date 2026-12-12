@@ -8,6 +8,12 @@ pub enum Error {
     Capture(#[from] xcap::XCapError),
     #[error(transparent)]
     Image(#[from] image::ImageError),
+    #[error(transparent)]
+    Io(#[from] std::io::Error),
+    #[error(transparent)]
+    Tauri(#[from] tauri::Error),
+    #[error(transparent)]
+    Opener(#[from] tauri_plugin_opener::Error),
     #[error("monitor {0} is no longer connected")]
     MonitorNotFound(u32),
     #[error("background task did not complete")]

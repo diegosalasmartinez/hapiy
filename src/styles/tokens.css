@@ -1,0 +1,83 @@
+/* Windows 11 conventions: system font, Fluent type ramp, 32 px controls, 4 px radii. */
+:root {
+  --font-ui: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+  --font-mono: "Cascadia Mono", Consolas, ui-monospace, monospace;
+
+  --text-subtitle: 20px;
+  --text-body: 14px;
+  --text-caption: 12px;
+  --text-timer: 20px;
+
+  --r-control: 4px;
+  --r-overlay: 8px;
+
+  /* Three heights only, so every control in a row lines up. */
+  --h-control: 32px;
+  --h-compact: 24px;
+  --h-key: 20px;
+
+  --side-w: 340px;
+}
+
+[data-theme="slate"] {
+  color-scheme: dark;
+  --base: #141b2b;
+  --layer: #182033;
+  --well: #232d43;
+  --line: #2b354c;
+  --control: #8a96ae;
+  --ink: #f4f6fa;
+  --muted: #aeb7c9;
+  --accent: #7aa2ff;
+  --on-accent: #0b1530;
+  --rec: #c42b1c;
+  --on-rec: #ffffff;
+  --rec-ink: #ff8a7a;
+  --meter: #7aa2ff;
+  --meter-track: #2b354c;
+  --hover: rgba(255, 255, 255, 0.06);
+  --scrim: rgba(5, 8, 16, 0.55);
+  --shadow: 0 8px 16px rgba(0, 0, 0, 0.32);
+}
+
+[data-theme="light"] {
+  color-scheme: light;
+  --base: #edf0f5;
+  --layer: #f7f8fb;
+  --well: #ffffff;
+  --line: #dce1ea;
+  --control: #6b778f;
+  --ink: #141b2b;
+  --muted: #4f5b73;
+  --accent: #2457d6;
+  --on-accent: #ffffff;
+  --rec: #c42b1c;
+  --on-rec: #ffffff;
+  --rec-ink: #c42b1c;
+  --meter: #2457d6;
+  --meter-track: #dce1ea;
+  --hover: rgba(20, 27, 43, 0.05);
+  --scrim: rgba(20, 27, 43, 0.2);
+  --shadow: 0 8px 16px rgba(20, 27, 43, 0.14);
+}
+
+[data-theme="graphite"] {
+  color-scheme: dark;
+  --base: #1a1a1a;
+  --layer: #202020;
+  --well: #2b2b2b;
+  --line: #333333;
+  --control: #9a9a9a;
+  --ink: #f3f3f3;
+  --muted: #b3b3b3;
+  --accent: #7aa2ff;
+  --on-accent: #0b1530;
+  --rec: #c42b1c;
+  --on-rec: #ffffff;
+  --rec-ink: #ff8a7a;
+  --meter: #7aa2ff;
+  --meter-track: #333333;
+  --hover: rgba(255, 255, 255, 0.06);
+  --scrim: rgba(0, 0, 0, 0.5);
+  --shadow: 0 8px 16px rgba(0, 0, 0, 0.4);
+}

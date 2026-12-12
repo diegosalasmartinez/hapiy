@@ -1,0 +1,40 @@
+import { invoke } from "@tauri-apps/api/core";
+
+export interface MonitorInfo {
+  id: number;
+  name: string;
+  width: number;
+  height: number;
+  refreshRate: number;
+  isPrimary: boolean;
+}
+
+export interface AudioDevice {
+  id: string;
+  name: string;
+  isDefault: boolean;
+}
+
+export interface AudioDevices {
+  outputs: AudioDevice[];
+  inputs: AudioDevice[];
+}
+
+export interface AudioApp {
+  pid: number;
+  name: string;
+  executable: string;
+}
+
+export const listMonitors = () => invoke<MonitorInfo[]>("list_monitors");
+
+export const monitorPreview = (id: number, maxWidth: number) =>
+  invoke<string>("monitor_preview", { id, maxWidth });
+
+export const listAudioDevices = () => invoke<AudioDevices>("list_audio_devices");
+
+export const listAudioApps = () => invoke<AudioApp[]>("list_audio_apps");
+
+export const defaultOutputFolder = () => invoke<string>("default_output_folder");
+
+export const openFolder = (path: string) => invoke<void>("open_folder", { path });

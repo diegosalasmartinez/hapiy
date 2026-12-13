@@ -26,7 +26,8 @@ options.
 - Hapiy's own window hides from screen capture while recording, so it never
   appears in the video.
 - Start and stop from anywhere with <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>R</kbd>.
-- Slate, Light and Graphite themes, or follow the Windows setting.
+- Slate, Light and Graphite themes, or follow the Windows setting, and a choice
+  of interface font, including Atkinson Hyperlegible for easier reading.
 
 ## Requirements
 

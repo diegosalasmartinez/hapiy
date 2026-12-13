@@ -1,14 +1,15 @@
 import { useEffect, useRef } from "react";
 import type { FrameRate, Settings, ThemeChoice } from "../lib/settings";
-import { Keys, Segmented } from "./Controls";
+import { type FontChoice, FONTS, fontStack } from "../lib/fonts";
+import { Keys, Segmented, Select, type SelectOption } from "./Controls";
 import { BackIcon } from "./Icons";
 import { RECORD_SHORTCUT } from "./CommandBar";
 
-const THEMES: { id: ThemeChoice; name: string; detail?: string; swatch: [string, string] }[] = [
-  { id: "slate", name: "Slate", swatch: ["#182033", "#7AA2FF"] },
-  { id: "light", name: "Light", swatch: ["#F7F8FB", "#2457D6"] },
-  { id: "graphite", name: "Graphite", swatch: ["#202020", "#7AA2FF"] },
-  { id: "system", name: "System", detail: "Match Windows", swatch: ["#182033", "#F7F8FB"] },
+const THEMES: SelectOption<ThemeChoice>[] = [
+  { value: "slate", label: "Slate" },
+  { value: "light", label: "Light" },
+  { value: "graphite", label: "Graphite" },
+  { value: "system", label: "System", caption: "Match Windows" },
 ];
 
 interface SettingsPanelProps {
@@ -38,30 +39,24 @@ export function SettingsPanel({ open, settings, folderLabel, locked, onChange, o
       </div>
       <div className="settings-body">
         <div className="group">
-          <span className="strong" id="theme-title">
-            Theme
-          </span>
-          <div role="radiogroup" aria-labelledby="theme-title">
-            {THEMES.map((theme) => (
-              <button
-                key={theme.id}
-                type="button"
-                role="radio"
-                className="option"
-                aria-checked={settings.theme === theme.id}
-                onClick={() => onChange({ theme: theme.id })}
-              >
-                <span className="swatch" aria-hidden="true">
-                  <i style={{ background: theme.swatch[0] }} />
-                  <i style={{ background: theme.swatch[1] }} />
-                </span>
-                <span className="option-label">
-                  {theme.name}
-                  {theme.detail && <span className="caption">{theme.detail}</span>}
-                </span>
-                <span className="radio" aria-hidden="true" />
-              </button>
-            ))}
+          <span className="strong">Appearance</span>
+          <div className="setting">
+            <span>Theme</span>
+            <Select<ThemeChoice>
+              label="Theme"
+              value={settings.theme}
+              options={THEMES}
+              onChange={(theme) => onChange({ theme })}
+            />
+          </div>
+          <div className="setting">
+            <span>Font</span>
+            <Select<FontChoice>
+              label="Font"
+              value={settings.font}
+              options={FONTS.map((font) => ({ ...font, style: { fontFamily: fontStack(font.family) } }))}
+              onChange={(font) => onChange({ font })}
+            />
           </div>
         </div>
 

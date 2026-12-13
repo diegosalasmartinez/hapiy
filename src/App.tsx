@@ -23,6 +23,7 @@ import {
 import { displayFolder, formatDuration } from "./lib/format";
 import { useRecorder } from "./lib/recorder";
 import { useSettings } from "./lib/settings";
+import { useFont } from "./lib/fonts";
 import { useTheme } from "./lib/theme";
 import { type Track, resolveDevice } from "./lib/tracks";
 
@@ -34,6 +35,7 @@ interface AppTrack {
 export default function App() {
   const [settings, updateSettings] = useSettings();
   useTheme(settings.theme);
+  useFont(settings.font);
 
   const [monitors, setMonitors] = useState<MonitorInfo[]>([]);
   const [monitorId, setMonitorId] = useState<number>();

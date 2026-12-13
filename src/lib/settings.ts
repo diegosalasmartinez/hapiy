@@ -1,10 +1,12 @@
 import { useCallback, useEffect, useState } from "react";
+import type { FontChoice } from "./fonts";
 
 export type ThemeChoice = "slate" | "light" | "graphite" | "system";
 export type FrameRate = 30 | 60;
 
 export interface Settings {
   theme: ThemeChoice;
+  font: FontChoice;
   frameRate: FrameRate;
   /** Null means the default Videos\Hapiy folder. */
   folder: string | null;
@@ -17,6 +19,7 @@ const STORAGE_KEY = "hapiy.settings";
 
 const DEFAULTS: Settings = {
   theme: "slate",
+  font: "segoe",
   frameRate: 60,
   folder: null,
   systemAudio: { enabled: true, deviceId: null },

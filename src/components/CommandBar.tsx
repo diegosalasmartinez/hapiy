@@ -48,8 +48,7 @@ export function CommandBar({
     <footer className="command-bar">
       <button
         type="button"
-        className="button accent record"
-        data-recording={phase === "recording"}
+        className="button record"
         disabled={busy || (phase === "idle" && !canRecord)}
         title={`${RECORD_LABELS[phase]} (${SHORTCUT_TEXT})`}
         onClick={onToggleRecording}

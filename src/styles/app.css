@@ -129,30 +129,21 @@ h2 {
   background: var(--hover);
 }
 
-.button.accent {
-  padding: 0 14px 0 12px;
-  border-color: transparent;
-  background: var(--accent);
-  color: var(--on-accent);
-  font-weight: 600;
-}
-
-.button.accent:hover:not(:disabled) {
-  background: var(--accent);
-  filter: brightness(1.06);
-}
-
-/* Wide enough for "Saving…", so the button keeps its size as the label changes. */
+/* Record is the only colored control, so the main action is the first thing the eye finds.
+   Wide enough for "Saving…", so the button keeps its size as the label changes. */
 .record {
   justify-content: center;
   min-width: 88px;
   padding: 0 16px;
-}
-
-.record[data-recording="true"],
-.record[data-recording="true"]:hover:not(:disabled) {
+  border-color: transparent;
   background: var(--rec);
   color: var(--on-rec);
+  font-weight: 600;
+}
+
+.record:hover:not(:disabled) {
+  background: var(--rec);
+  filter: brightness(1.1);
 }
 
 .icon-button {

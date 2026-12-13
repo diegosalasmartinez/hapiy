@@ -8,11 +8,11 @@ interface PreviewProps {
   monitorId: number | undefined;
   /** Width over height of the monitor, so the frame hugs the picture with no bands around it. */
   aspect: number;
-  recording: boolean;
+  state: "idle" | "recording" | "paused";
   elapsed: string;
 }
 
-export function Preview({ monitorId, aspect, recording, elapsed }: PreviewProps) {
+export function Preview({ monitorId, aspect, state, elapsed }: PreviewProps) {
   const frameRef = useRef<HTMLDivElement>(null);
   const [image, setImage] = useState<string | null>(null);
 
@@ -46,14 +46,14 @@ export function Preview({ monitorId, aspect, recording, elapsed }: PreviewProps)
       <div
         ref={frameRef}
         className="preview"
-        data-recording={recording}
+        data-state={state}
         style={{ "--aspect": aspect } as CSSProperties}
       >
         {image && <img src={image} alt="" draggable={false} />}
-        {recording && (
-          <span className="rec-chip">
-            <i />
-            {elapsed}
+        {state !== "idle" && (
+          <span className="rec-chip" data-state={state}>
+            {state === "paused" ? "Paused" : <i />}
+            <span className="mono">{elapsed}</span>
           </span>
         )}
       </div>

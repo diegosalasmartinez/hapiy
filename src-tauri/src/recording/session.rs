@@ -13,6 +13,7 @@ use super::format::CHANNELS;
 use super::gpu::Gpu;
 use super::mixer::Mixer;
 use super::screen::ScreenCapture;
+use super::timebase::Timebase;
 use super::writer::{VideoFormat, Writer};
 use super::files;
 use crate::com::ComGuard;
@@ -23,6 +24,9 @@ use crate::error::{Error, Result};
 const MAX_LATE_FRAMES: i64 = 4;
 
 const MIXED_TRACK: usize = 0;
+
+/// How often the recording thread checks for a resume while paused.
+const PAUSED_POLL: Duration = Duration::from_millis(5);
 
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -75,6 +79,7 @@ fn mixed_sources(sources: &[SourceRequest]) -> Vec<usize> {
 
 pub struct Recording {
     stop: Arc<AtomicBool>,
+    timebase: Arc<Timebase>,
     thread: JoinHandle<Result<PathBuf>>,
 }
 
@@ -91,10 +96,18 @@ impl Recording {
             .spawn(move || record(request, target, thread_stop, ready_tx))?;
 
         match ready_rx.recv() {
-            Ok(Ok(())) => Ok(Self { stop, thread }),
+            Ok(Ok(timebase)) => Ok(Self { stop, timebase, thread }),
             Ok(Err(error)) => Err(error),
             Err(_) => Err(thread.join().map_err(|_| Error::Task)?.err().unwrap_or(Error::Task)),
         }
+    }
+
+    pub fn pause(&self) {
+        self.timebase.pause(clock::now());
+    }
+
+    pub fn resume(&self) {
+        self.timebase.resume(clock::now());
     }
 
     pub fn stop(self) -> Result<PathBuf> {
@@ -103,7 +116,7 @@ impl Recording {
     }
 }
 
-fn record(request: RecordingRequest, target: PathBuf, stop: Arc<AtomicBool>, ready: SyncSender<Result<()>>) -> Result<PathBuf> {
+fn record(request: RecordingRequest, target: PathBuf, stop: Arc<AtomicBool>, ready: SyncSender<Result<Arc<Timebase>>>) -> Result<PathBuf> {
     let _com = ComGuard::new();
     let partial = files::partial_path(&target);
 
@@ -117,19 +130,19 @@ fn record(request: RecordingRequest, target: PathBuf, stop: Arc<AtomicBool>, rea
         let audio_tracks = request.sources.len() + usize::from(mix.is_some());
         let writer = Writer::create(&partial, &gpu, &video, audio_tracks, mix.is_some())?;
 
-        let started_at = clock::now();
+        let timebase = Arc::new(Timebase::new(clock::now()));
         let (chunks_tx, chunks_rx) = channel();
         let sources = request
             .sources
             .iter()
             .enumerate()
-            .map(|(track, source)| AudioSource::start(track, source.kind(), started_at, chunks_tx.clone()))
+            .map(|(track, source)| AudioSource::start(track, source.kind(), timebase.clone(), chunks_tx.clone()))
             .collect::<Result<Vec<_>>>()?;
 
-        Ok((gpu, capture, writer, sources, chunks_rx, mix.map(Mixer::new), started_at))
+        Ok((gpu, capture, writer, sources, chunks_rx, mix.map(Mixer::new), timebase))
     };
 
-    let (gpu, mut capture, writer, sources, chunks, mut mixer, started_at) = match setup() {
+    let (gpu, mut capture, writer, sources, chunks, mut mixer, timebase) = match setup() {
         Ok(parts) => parts,
         Err(error) => {
             let _ = std::fs::remove_file(&partial);
@@ -137,7 +150,7 @@ fn record(request: RecordingRequest, target: PathBuf, stop: Arc<AtomicBool>, rea
             return Err(Error::Task);
         }
     };
-    let _ = ready.send(Ok(()));
+    let _ = ready.send(Ok(timebase.clone()));
 
     // Most players only play the first audio track, so the mix goes first and every source
     // follows on its own track.
@@ -161,14 +174,19 @@ fn record(request: RecordingRequest, target: PathBuf, stop: Arc<AtomicBool>, rea
                 write_chunk(&mut mixer, chunk)?;
             }
 
-            let due = started_at + frame_index * frame_ticks;
-            let now = clock::now();
-            if now < due {
-                thread::sleep(Duration::from_micros(((due - now) / 10).clamp(100, 2_000) as u64));
+            if timebase.is_paused() {
+                thread::sleep(PAUSED_POLL);
                 continue;
             }
-            if now - due > MAX_LATE_FRAMES * frame_ticks {
-                frame_index = (now - started_at) / frame_ticks;
+
+            let due = frame_index * frame_ticks;
+            let elapsed = timebase.elapsed(clock::now());
+            if elapsed < due {
+                thread::sleep(Duration::from_micros(((due - elapsed) / 10).clamp(100, 2_000) as u64));
+                continue;
+            }
+            if elapsed - due > MAX_LATE_FRAMES * frame_ticks {
+                frame_index = elapsed / frame_ticks;
             }
             let frame = capture.refresh(&gpu)?;
             writer.write_video(frame, frame_index * frame_ticks, frame_ticks)?;
@@ -177,9 +195,9 @@ fn record(request: RecordingRequest, target: PathBuf, stop: Arc<AtomicBool>, rea
         Ok(())
     })();
 
-    let ended_at = started_at + frame_index * frame_ticks;
+    let length = frame_index * frame_ticks;
     for source in sources {
-        source.stop(ended_at);
+        source.stop(length);
     }
     drain(&chunks, |chunk| write_chunk(&mut mixer, chunk));
     if let Some((start, samples)) = mixer.as_mut().and_then(Mixer::finish) {

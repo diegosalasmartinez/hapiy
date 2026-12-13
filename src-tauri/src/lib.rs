@@ -16,6 +16,10 @@ fn record_shortcut() -> Shortcut {
     Shortcut::new(Some(Modifiers::CONTROL | Modifiers::ALT), Code::KeyR)
 }
 
+fn pause_shortcut() -> Shortcut {
+    Shortcut::new(Some(Modifiers::CONTROL | Modifiers::ALT), Code::KeyP)
+}
+
 pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
@@ -23,8 +27,13 @@ pub fn run() {
         .plugin(
             tauri_plugin_global_shortcut::Builder::new()
                 .with_handler(|app, shortcut, event| {
-                    if shortcut == &record_shortcut() && event.state == ShortcutState::Pressed {
+                    if event.state != ShortcutState::Pressed {
+                        return;
+                    }
+                    if shortcut == &record_shortcut() {
                         let _ = app.emit("record-shortcut", ());
+                    } else if shortcut == &pause_shortcut() {
+                        let _ = app.emit("pause-shortcut", ());
                     }
                 })
                 .build(),
@@ -32,8 +41,9 @@ pub fn run() {
         .manage(recording::Recorder::default())
         .manage(recording::LevelMeter::default())
         .setup(|app| {
-            // Another app may own the shortcut; recording still works from the button.
+            // Another app may own a shortcut; recording still works from the buttons.
             let _ = app.global_shortcut().register(record_shortcut());
+            let _ = app.global_shortcut().register(pause_shortcut());
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
@@ -46,6 +56,8 @@ pub fn run() {
             window_theme::apply_window_theme,
             recording::start_recording,
             recording::stop_recording,
+            recording::pause_recording,
+            recording::resume_recording,
             recording::recover_recordings,
             recording::levels::watch_levels,
         ])

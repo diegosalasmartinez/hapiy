@@ -64,6 +64,10 @@ export const startRecording = (request: RecordingRequest) => invoke<void>("start
 
 export const stopRecording = () => invoke<string>("stop_recording");
 
+export const pauseRecording = () => invoke<void>("pause_recording");
+
+export const resumeRecording = () => invoke<void>("resume_recording");
+
 export const recoverRecordings = (folder: string) => invoke<string[]>("recover_recordings", { folder });
 
 export interface WatchedSource {

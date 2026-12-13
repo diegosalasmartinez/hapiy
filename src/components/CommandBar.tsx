@@ -3,13 +3,16 @@ import type { RecorderPhase, RecorderStatus } from "../lib/recorder";
 import { CheckIcon, SettingsIcon } from "./Icons";
 
 export const RECORD_SHORTCUT = ["Ctrl", "Alt", "R"];
+export const PAUSE_SHORTCUT = ["Ctrl", "Alt", "P"];
 
 const SHORTCUT_TEXT = RECORD_SHORTCUT.join("+");
+const PAUSE_SHORTCUT_TEXT = PAUSE_SHORTCUT.join("+");
 
 const RECORD_LABELS: Record<RecorderPhase, string> = {
   idle: "Record",
   starting: "Starting…",
   recording: "Stop",
+  paused: "Stop",
   saving: "Saving…",
 };
 
@@ -24,6 +27,7 @@ interface CommandBarProps {
   fileDetails: ReactNode;
   settingsOpen: boolean;
   onToggleRecording: () => void;
+  onTogglePause: () => void;
   onRevealFile: (path: string) => void;
   onOpenFolder: () => void;
   onToggleSettings: () => void;
@@ -38,11 +42,14 @@ export function CommandBar({
   fileDetails,
   settingsOpen,
   onToggleRecording,
+  onTogglePause,
   onRevealFile,
   onOpenFolder,
   onToggleSettings,
 }: CommandBarProps) {
   const busy = phase === "starting" || phase === "saving";
+  const live = phase === "recording" || phase === "paused";
+  const pauseLabel = phase === "paused" ? "Resume" : "Pause";
 
   return (
     <footer className="command-bar">
@@ -55,8 +62,18 @@ export function CommandBar({
       >
         {RECORD_LABELS[phase]}
       </button>
-      {phase === "recording" ? (
-        <span className="timer" role="timer">
+      {live && (
+        <button
+          type="button"
+          className="button pause"
+          title={`${pauseLabel} (${PAUSE_SHORTCUT_TEXT})`}
+          onClick={onTogglePause}
+        >
+          {pauseLabel}
+        </button>
+      )}
+      {live ? (
+        <span className="timer" role="timer" data-paused={phase === "paused"}>
           {elapsed}
         </span>
       ) : status ? (

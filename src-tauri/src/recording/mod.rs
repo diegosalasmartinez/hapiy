@@ -8,6 +8,7 @@ pub mod levels;
 mod mixer;
 mod screen;
 mod session;
+mod timebase;
 mod timeline;
 mod writer;
 
@@ -62,6 +63,25 @@ pub async fn stop_recording(window: WebviewWindow, recorder: State<'_, Recorder>
         let saved = recording.stop();
         let _ = set_capture_affinity(&window, WDA_NONE);
         saved
+    })
+    .await
+}
+
+#[tauri::command]
+pub async fn pause_recording(recorder: State<'_, Recorder>) -> Result<()> {
+    with_recording(&recorder, Recording::pause).await
+}
+
+#[tauri::command]
+pub async fn resume_recording(recorder: State<'_, Recorder>) -> Result<()> {
+    with_recording(&recorder, Recording::resume).await
+}
+
+async fn with_recording(recorder: &Recorder, action: fn(&Recording)) -> Result<()> {
+    let slot = recorder.0.clone();
+    blocking(move || {
+        action(slot.lock().map_err(|_| Error::Task)?.as_ref().ok_or(Error::NotRecording)?);
+        Ok(())
     })
     .await
 }

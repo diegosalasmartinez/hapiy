@@ -3,7 +3,7 @@ import type { FrameRate, Settings, ThemeChoice } from "../lib/settings";
 import { type FontChoice, FONTS, fontStack } from "../lib/fonts";
 import { Keys, Segmented, Select, type SelectOption } from "./Controls";
 import { BackIcon } from "./Icons";
-import { RECORD_SHORTCUT } from "./CommandBar";
+import { PAUSE_SHORTCUT, RECORD_SHORTCUT } from "./CommandBar";
 
 const THEMES: SelectOption<ThemeChoice>[] = [
   { value: "slate", label: "Slate" },
@@ -87,6 +87,10 @@ export function SettingsPanel({ open, settings, folderLabel, locked, onChange, o
           <div className="setting">
             <span>Start or stop recording</span>
             <Keys keys={RECORD_SHORTCUT} />
+          </div>
+          <div className="setting">
+            <span>Pause or resume</span>
+            <Keys keys={PAUSE_SHORTCUT} />
           </div>
         </div>
       </div>

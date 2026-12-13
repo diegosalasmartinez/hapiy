@@ -25,6 +25,7 @@ use windows::core::{HRESULT, HSTRING, IUnknown, Interface, Ref, implement};
 
 use super::clock;
 use super::format::{BITS_PER_SAMPLE, BLOCK_ALIGN, CHANNELS, SAMPLE_RATE, ticks_to_frames};
+use super::timebase::Timebase;
 use super::timeline::{Span, Timeline};
 use crate::com::ComGuard;
 use crate::error::{Error, Result};
@@ -33,6 +34,7 @@ const POLL_INTERVAL: Duration = Duration::from_millis(10);
 const BUFFER_TICKS: i64 = clock::TICKS_PER_SECOND;
 /// Silence is only written this far behind real time, so late packets still find their place.
 const SILENCE_LAG_FRAMES: u64 = SAMPLE_RATE as u64 / 10;
+const RUNNING: i64 = i64::MIN;
 
 #[derive(Clone, Debug)]
 pub enum SourceKind {
@@ -48,26 +50,29 @@ pub struct AudioChunk {
 }
 
 pub struct AudioSource {
-    stop_at: Arc<AtomicI64>,
+    end: Arc<AtomicI64>,
+    timebase: Arc<Timebase>,
     thread: Option<JoinHandle<()>>,
 }
 
 impl AudioSource {
-    pub fn start(track: usize, kind: SourceKind, started_at: i64, output: Sender<AudioChunk>) -> Result<Self> {
-        let stop_at = Arc::new(AtomicI64::new(0));
+    pub fn start(track: usize, kind: SourceKind, timebase: Arc<Timebase>, output: Sender<AudioChunk>) -> Result<Self> {
+        let end = Arc::new(AtomicI64::new(RUNNING));
         let (ready_tx, ready_rx) = sync_channel(1);
-        let thread_stop_at = stop_at.clone();
+        let thread_end = end.clone();
+        let thread_timebase = timebase.clone();
         let thread = thread::Builder::new()
             .name(format!("audio-{track}"))
-            .spawn(move || run(track, kind, started_at, thread_stop_at, output, ready_tx))?;
+            .spawn(move || run(track, kind, thread_timebase, thread_end, output, ready_tx))?;
 
         ready_rx.recv().map_err(|_| Error::Task)??;
-        Ok(Self { stop_at, thread: Some(thread) })
+        Ok(Self { end, timebase, thread: Some(thread) })
     }
 
-    /// Ends the track at `ended_at` so every track has the same length as the video.
-    pub fn stop(mut self, ended_at: i64) {
-        self.stop_at.store(ended_at, Ordering::SeqCst);
+    /// Ends the track at `length`, a position in the recording, so every track has the same
+    /// length as the video.
+    pub fn stop(mut self, length: i64) {
+        self.end.store(length, Ordering::SeqCst);
         if let Some(thread) = self.thread.take() {
             let _ = thread.join();
         }
@@ -77,7 +82,7 @@ impl AudioSource {
 impl Drop for AudioSource {
     fn drop(&mut self) {
         if let Some(thread) = self.thread.take() {
-            self.stop_at.store(clock::now(), Ordering::SeqCst);
+            self.end.store(self.timebase.elapsed(clock::now()), Ordering::SeqCst);
             let _ = thread.join();
         }
     }
@@ -86,8 +91,8 @@ impl Drop for AudioSource {
 fn run(
     track: usize,
     kind: SourceKind,
-    started_at: i64,
-    stop_at: Arc<AtomicI64>,
+    timebase: Arc<Timebase>,
+    end: Arc<AtomicI64>,
     output: Sender<AudioChunk>,
     ready: SyncSender<Result<()>>,
 ) {
@@ -113,22 +118,29 @@ fn run(
     };
 
     loop {
-        let stop = stop_at.load(Ordering::SeqCst);
+        let end = end.load(Ordering::SeqCst);
         if let Some(active) = &capture {
-            let read = active.drain(|qpc_position, samples| {
-                let position = qpc_position.map(|qpc| ticks_to_frames(qpc - started_at));
-                send(timeline.place(position, samples));
+            // Sound captured during a pause is dropped, so the recording continues where it
+            // stopped instead of leaving a gap.
+            let read = active.drain(|qpc_position, samples| match qpc_position {
+                Some(qpc) => {
+                    if let Some(position) = timebase.position(qpc) {
+                        send(timeline.place(Some(ticks_to_frames(position)), samples));
+                    }
+                }
+                None if !timebase.is_paused() => send(timeline.place(None, samples)),
+                None => {}
             });
             if read.is_err() {
                 capture = None;
             }
         }
 
-        if stop != 0 {
-            send(timeline.pad_to(ticks_to_frames(stop - started_at)).into_iter().collect());
+        if end != RUNNING {
+            send(timeline.pad_to(ticks_to_frames(end)).into_iter().collect());
             break;
         }
-        let behind = ticks_to_frames(clock::now() - started_at).saturating_sub(SILENCE_LAG_FRAMES);
+        let behind = ticks_to_frames(timebase.elapsed(clock::now())).saturating_sub(SILENCE_LAG_FRAMES);
         send(timeline.pad_to(behind).into_iter().collect());
         thread::sleep(POLL_INTERVAL);
     }

@@ -146,6 +146,11 @@ h2 {
   filter: brightness(1.1);
 }
 
+.pause {
+  justify-content: center;
+  min-width: 88px;
+}
+
 .icon-button {
   display: grid;
   place-items: center;
@@ -383,8 +388,12 @@ kbd {
   height: 100%;
 }
 
-.preview[data-recording="true"] {
+.preview[data-state="recording"] {
   outline-color: var(--rec);
+}
+
+.preview[data-state="paused"] {
+  outline-color: var(--control);
 }
 
 .rec-chip {
@@ -399,8 +408,12 @@ kbd {
   border-radius: var(--r-control);
   background: var(--rec);
   color: var(--on-rec);
-  font-family: var(--font-mono);
   font-size: var(--text-caption);
+}
+
+.rec-chip[data-state="paused"] {
+  background: var(--well);
+  color: var(--ink);
 }
 
 .rec-chip i {
@@ -638,6 +651,10 @@ button.device:hover:not(:disabled) span {
   font-size: var(--text-timer);
   font-variant-numeric: tabular-nums;
   line-height: 1;
+}
+
+.timer[data-paused="true"] {
+  color: var(--muted);
 }
 
 .where {

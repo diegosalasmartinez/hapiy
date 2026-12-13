@@ -165,7 +165,7 @@ export default function App() {
             </span>
             <MonitorPicker monitors={monitors} selected={monitor} disabled={recording} onSelect={setMonitorId} />
           </div>
-          <Preview monitorId={monitor?.id} aspect={monitor ? monitor.width / monitor.height : 16 / 9} recording={recorder.phase === "recording"} elapsed={elapsed} />
+          <Preview monitorId={monitor?.id} aspect={monitor ? monitor.width / monitor.height : 16 / 9} state={recorder.phase === "recording" || recorder.phase === "paused" ? recorder.phase : "idle"} elapsed={elapsed} />
         </section>
 
         <aside className="side" aria-label="Audio sources">
@@ -202,6 +202,7 @@ export default function App() {
         fileDetails={<FileDetails monitor={monitor} tracks={tracks} settings={settings} />}
         settingsOpen={settingsOpen}
         onToggleRecording={recorder.toggle}
+        onTogglePause={recorder.togglePause}
         onRevealFile={(path) => revealItemInDir(path)}
         onOpenFolder={() => folder && openFolder(folder)}
         onToggleSettings={() => setSettingsOpen((value) => !value)}

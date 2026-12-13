@@ -165,7 +165,7 @@ export default function App() {
             </span>
             <MonitorPicker monitors={monitors} selected={monitor} disabled={recording} onSelect={setMonitorId} />
           </div>
-          <Preview monitorId={monitor?.id} recording={recorder.phase === "recording"} elapsed={elapsed} />
+          <Preview monitorId={monitor?.id} aspect={monitor ? monitor.width / monitor.height : 16 / 9} recording={recorder.phase === "recording"} elapsed={elapsed} />
         </section>
 
         <aside className="side" aria-label="Audio sources">

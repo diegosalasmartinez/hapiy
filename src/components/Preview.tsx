@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { type CSSProperties, useEffect, useRef, useState } from "react";
 import { monitorPreview } from "../lib/api";
 
 const REFRESH_MS = 1000;
@@ -6,11 +6,13 @@ const MAX_WIDTH = 1280;
 
 interface PreviewProps {
   monitorId: number | undefined;
+  /** Width over height of the monitor, so the frame hugs the picture with no bands around it. */
+  aspect: number;
   recording: boolean;
   elapsed: string;
 }
 
-export function Preview({ monitorId, recording, elapsed }: PreviewProps) {
+export function Preview({ monitorId, aspect, recording, elapsed }: PreviewProps) {
   const frameRef = useRef<HTMLDivElement>(null);
   const [image, setImage] = useState<string | null>(null);
 
@@ -40,14 +42,21 @@ export function Preview({ monitorId, recording, elapsed }: PreviewProps) {
   }, [monitorId]);
 
   return (
-    <div ref={frameRef} className="preview" data-recording={recording}>
-      {image && <img src={image} alt="" draggable={false} />}
-      {recording && (
-        <span className="rec-chip">
-          <i />
-          {elapsed}
-        </span>
-      )}
+    <div className="preview-area">
+      <div
+        ref={frameRef}
+        className="preview"
+        data-recording={recording}
+        style={{ "--aspect": aspect } as CSSProperties}
+      >
+        {image && <img src={image} alt="" draggable={false} />}
+        {recording && (
+          <span className="rec-chip">
+            <i />
+            {elapsed}
+          </span>
+        )}
+      </div>
     </div>
   );
 }

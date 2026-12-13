@@ -367,10 +367,18 @@ kbd {
   padding: 8px 10px;
 }
 
+.preview-area {
+  display: grid;
+  flex: 1;
+  place-items: start center;
+  min-height: 0;
+  container-type: size;
+}
+
 .preview {
   position: relative;
-  flex: 1;
-  min-height: 0;
+  width: min(100cqw, 100cqh * var(--aspect));
+  aspect-ratio: var(--aspect);
   overflow: hidden;
   border-radius: var(--r-control);
   outline: 2px solid transparent;
@@ -382,7 +390,6 @@ kbd {
   display: block;
   width: 100%;
   height: 100%;
-  object-fit: contain;
 }
 
 .preview[data-recording="true"] {

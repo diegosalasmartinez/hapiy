@@ -418,7 +418,7 @@ kbd {
   display: flex;
   flex-direction: column;
   gap: 8px;
-  width: 280px;
+  width: 240px;
   padding: 10px 12px;
   background: var(--layer);
   border: 1px solid var(--line);
@@ -426,7 +426,20 @@ kbd {
   box-shadow: var(--shadow);
 }
 
-.details p {
+.specs {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 2px 16px;
+  margin: 0;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--line);
+}
+
+.specs dt {
+  color: var(--muted);
+}
+
+.specs dd {
   margin: 0;
 }
 

@@ -1,6 +1,7 @@
 import { type ReactNode, useId, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import type { MonitorInfo } from "../lib/api";
+import { formatResolution } from "../lib/format";
 import { placeOverlay } from "../lib/placement";
 import type { Settings } from "../lib/settings";
 import { type Track, hasMixedTrack, trackNumbers } from "../lib/tracks";
@@ -21,11 +22,10 @@ export function FileDetails({ monitor, tracks, settings }: FileDetailsProps) {
   const id = useId();
   const open = (hovered || focused) && !dismissed;
 
-  const mixed = hasMixedTrack(tracks);
   const numbers = trackNumbers(tracks);
   const items = [
     { number: "V", label: "Video" },
-    ...(mixed ? [{ number: "A1", label: "All audio" }] : []),
+    ...(hasMixedTrack(tracks) ? [{ number: "A1", label: "All audio" }] : []),
     ...tracks
       .filter((track) => track.enabled)
       .map((track) => ({ number: `A${numbers.get(track.key)}`, label: track.name })),
@@ -57,12 +57,19 @@ export function FileDetails({ monitor, tracks, settings }: FileDetailsProps) {
       </button>
       {open && buttonRef.current && (
         <Details id={id} anchor={buttonRef.current}>
-          {monitor && (
-            <div className="mono">
-              MP4 · {monitor.width}×{monitor.height} · {settings.frameRate} fps
-            </div>
-          )}
-          <ul className="tags">
+          <dl className="specs">
+            <dt>Format</dt>
+            <dd>MP4</dd>
+            {monitor && (
+              <>
+                <dt>Resolution</dt>
+                <dd>{formatResolution(monitor.width, monitor.height)}</dd>
+              </>
+            )}
+            <dt>Frame rate</dt>
+            <dd>{settings.frameRate} fps</dd>
+          </dl>
+          <ul className="tags" aria-label="Tracks">
             {items.map((item) => (
               <li key={item.number} className="tag">
                 <b>{item.number}</b>
@@ -70,11 +77,6 @@ export function FileDetails({ monitor, tracks, settings }: FileDetailsProps) {
               </li>
             ))}
           </ul>
-          {mixed && (
-            <p className="caption">
-              Players play A1. Video editors also show each source on its own track, to adjust or cut it separately.
-            </p>
-          )}
         </Details>
       )}
     </>

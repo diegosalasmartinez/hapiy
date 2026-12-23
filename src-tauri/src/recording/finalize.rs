@@ -645,6 +645,9 @@ fn rebuild_stbl(stbl: &[u8], track: &TrackSamples, data_start: u64, wide: bool) 
 
 #[cfg(test)]
 mod tests {
+    use std::fs;
+    use std::time::{SystemTime, UNIX_EPOCH};
+
     use super::*;
 
     #[test]
@@ -657,5 +660,117 @@ mod tests {
     fn truncated_box_is_ignored() {
         let mut file = io::Cursor::new([0, 0, 0, 100, b'm', b'd', b'a', b't', 0, 0].to_vec());
         assert!(read_header(&mut file, 0, 10).unwrap().is_none());
+    }
+
+    fn word_box(kind: &[u8; 4], flags: u32, words: &[u32]) -> Vec<u8> {
+        let body: Vec<_> = words.iter().flat_map(|word| word.to_be_bytes()).collect();
+        full_box(kind, 0, flags, &body)
+    }
+
+    fn track(id: u32, handler: &[u8; 4]) -> Vec<u8> {
+        let mut trak = word_box(b"tkhd", 3, &[0, 0, id, 0, 0]);
+        let mut mdia = word_box(b"mdhd", 0, &[0, 0, 1000, 0]);
+        mdia.extend(word_box(b"hdlr", 0, &[0, u32::from_be_bytes(*handler)]));
+        let stbl = make_box(b"stbl", &word_box(b"stsd", 0, &[0]));
+        mdia.extend(make_box(b"minf", &stbl));
+        trak.extend(make_box(b"mdia", &mdia));
+        make_box(b"trak", &trak)
+    }
+
+    fn fragmented_movie() -> Vec<u8> {
+        let mut moov = word_box(b"mvhd", 0, &[0, 0, 1000, 0]);
+        moov.extend(track(1, b"vide"));
+        moov.extend(track(2, b"soun"));
+        moov.extend(track(3, b"soun"));
+
+        let mut mvex = Vec::new();
+        for (id, duration, size) in [(1, 33, 6), (2, 20, 4), (3, 20, 3)] {
+            mvex.extend(word_box(b"trex", 0, &[id, 1, duration, size, 0]));
+        }
+        moov.extend(make_box(b"mvex", &mvex));
+        make_box(b"moov", &moov)
+    }
+
+    fn fragment(sequence: u32, data: &[u8; 16]) -> Vec<u8> {
+        let moof = |data_start: u32| {
+            let mut body = word_box(b"mfhd", 0, &[sequence]);
+            // The source outlasts the mix so sorting by duration would put it first.
+            for (id, count, offset) in [(1, 1, 0), (2, 1, 6), (3, 2, 10)] {
+                let mut traf = word_box(b"tfhd", 0x2_0000, &[id]);
+                traf.extend(word_box(b"trun", 1, &[count, data_start + offset]));
+                body.extend(make_box(b"traf", &traf));
+            }
+            make_box(b"moof", &body)
+        };
+        let data_start = moof(0).len() as u32 + 8;
+        let mut bytes = moof(data_start);
+        bytes.extend(make_box(b"mdat", data));
+        bytes
+    }
+
+    fn recover(bytes: &[u8]) -> Result<Vec<u8>> {
+        let stamp = SystemTime::now().duration_since(UNIX_EPOCH).unwrap().as_nanos();
+        let dir = std::env::temp_dir().join(format!("hapiy-{}-{stamp}", std::process::id()));
+        fs::create_dir(&dir)?;
+        let source = dir.join("test.partial.mp4");
+        let target = dir.join("test.mp4");
+        let result = (|| {
+            fs::write(&source, bytes)?;
+            to_regular_mp4(&source, &target)?;
+            Ok(fs::read(&target)?)
+        })();
+        fs::remove_dir_all(dir)?;
+        result
+    }
+
+    #[test]
+    fn recovered_recording_keeps_the_mix_as_first_audio_track() -> Result<()> {
+        let mut input = ftyp();
+        input.extend(fragmented_movie());
+        input.extend(fragment(1, b"video1mix1s01s02"));
+        input.extend(fragment(2, b"video2mix2s03s04"));
+        input.extend(fragment(3, b"video3mix3s05s06"));
+        input.truncate(input.len() - 4);
+
+        let output = recover(&input)?;
+        let boxes = children(&output)?;
+        let kinds: Vec<_> = boxes.iter().map(|child| &child.kind).collect();
+        assert_eq!(kinds, [b"ftyp", b"moov", b"mdat"]);
+        assert_eq!(boxes[2].payload, b"video1mix1s01s02video2mix2s03s04");
+
+        let moov = children(boxes[1].payload)?;
+        assert!(!moov.iter().any(|child| &child.kind == b"mvex"));
+        let tracks: Vec<_> = moov.iter().filter(|child| &child.kind == b"trak").collect();
+        let expected = [
+            (1, b"vide", true, 2, ["video1", "video2"]),
+            (2, b"soun", true, 2, ["mix1", "mix2"]),
+            (3, b"soun", false, 4, ["s01s02", "s03s04"]),
+        ];
+        assert_eq!(tracks.len(), expected.len());
+        for (trak, (id, handler, enabled, count, chunks)) in tracks.iter().zip(expected) {
+            let mut tkhd = Fields::new(find_child(trak.payload, b"tkhd")?);
+            let (_, flags) = tkhd.full_header()?;
+            tkhd.skip(8)?;
+            assert_eq!(tkhd.u32()?, id);
+            assert_eq!(flags & TRACK_ENABLED != 0, enabled, "track {id}");
+
+            let mdia = find_child(trak.payload, b"mdia")?;
+            let mut hdlr = Fields::new(find_child(mdia, b"hdlr")?);
+            hdlr.skip(8)?;
+            assert_eq!(&hdlr.kind()?, handler, "track {id}");
+
+            let stbl = find_child(find_child(mdia, b"minf")?, b"stbl")?;
+            let mut stsz = Fields::new(find_child(stbl, b"stsz")?);
+            stsz.skip(8)?;
+            assert_eq!(stsz.u32()?, count, "track {id}");
+            let mut stco = Fields::new(find_child(stbl, b"stco")?);
+            stco.full_header()?;
+            assert_eq!(stco.u32()?, 2, "track {id}");
+            for chunk in chunks {
+                let offset = stco.u32()? as usize;
+                assert_eq!(&output[offset..offset + chunk.len()], chunk.as_bytes(), "track {id}");
+            }
+        }
+        Ok(())
     }
 }

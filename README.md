@@ -51,6 +51,15 @@ pnpm tauri dev      # run with hot reload
 pnpm tauri build    # produce an installer in src-tauri/target/release/bundle
 ```
 
+### Tests
+
+```sh
+pnpm build                                        # typecheck and build the frontend
+cargo test --manifest-path src-tauri/Cargo.toml   # run the Rust tests
+```
+
+CI runs both on Windows for every pull request and push to `main`.
+
 ## Project structure
 
 | Path         | Contents                                                   |
